@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agendar Horário · TAPPH</title>
+<script>
+  (function(){
+    try{
+      if(localStorage.getItem('tapph_theme') === 'dark'){
+        document.documentElement.setAttribute('data-theme','dark');
+      }
+    }catch(e){}
+  })();
+</script>
+
+<!-- Google Fonts: mesma família usada no admin (serifada para títulos + sans para corpo) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    /* ===== Paleta — mesma identidade do admin/colaboradores ===== */
+    --bg:            #FBF4ED;   /* fundo creme */
+    --surface:       #FFFFFF;   /* cards */
+    --surface-soft:  #FBEEE8;   /* tag/chip suave */
+    --ink:           #2B2320;   /* texto principal quase-preto-amadeirado */
+    --ink-soft:      #6E6259;   /* texto secundário */
+    --line:          #ECDFD3;   /* linhas/divisores */
+    --rose:          #C98276;   /* rosé/terracota — cor de marca */
+    --rose-dark:     #B06B5F;   /* hover / ênfase */
+    --rose-deep:     #3A2620;   /* marrom escuro (sidebar/topo no admin) */
+    --gold:          #C9A24B;   /* acento dourado (ícone "ver valores") */
+    --success:       #4F7A5C;
+    --success-bg:    #EAF3EC;
+    --danger:        #B5544A;
+    --shadow:        0 2px 4px rgba(58,38,32,.04), 0 8px 24px rgba(58,38,32,.06);
+    --radius-lg:      18px;
+    --radius-md:      12px;
+    --radius-sm:      8px;
+  }
+
+  /* ── TEMA ESCURO ──────────────────────────────────────────────────────
+   * --rose-deep já era um "chrome" sempre escuro (usado no topo), então
+   * não entra na troca. O resto da paleta é semântica (bg/surface/ink),
+   * então trocar o valor basta — sem re-fixar nada como no admin.html.
+   * ────────────────────────────────────────────────────────────────── */
+  [data-theme="dark"]{
+    --bg:#1C1714; --surface:#26201C; --surface-soft:#3A2B27;
+    --ink:#F2E9E5; --ink-soft:#B3A29B; --line:#40352E;
+    --success-bg:#1C2E22;
+  }
+  [data-theme="dark"] .time-slot.unavailable{
+    color:#7A6C63; background:#241D19; border-color:#3A2E27;
+  }
+  [data-theme="dark"] .btn-primary:disabled{ background:#40352E; color:#8A7F78; }
+  [data-theme="dark"] .btn-whats{ border-color:#2F5B3B; color:#7FC49A; }
+  [data-theme="dark"] .btn-whats:hover:not(:disabled){ background:#1C2E22; }
+  [data-theme="dark"] .toast{ color:#7FC49A; border-color:#2F5B3B; }
+  [data-theme="dark"] .modal{ box-shadow:0 16px 60px rgba(0,0,0,.5); }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3,.serif{ font-family:'Fraunces',serif; }
+
+  a{ color:inherit; text-decoration:none; }
+  button{ font-family:inherit; cursor:pointer; }
+
+  /* ===================== TOPO ===================== */
+  .topbar{
+    background:var(--rose-deep);
+    color:#F4E9E2;
+    padding:18px 32px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    position:sticky;
+    top:0;
+    z-index:40;
+    box-shadow:0 4px 14px rgba(0,0,0,.12);
+    width:100%;
+    min-width:0;
+  }
+  .brand{ display:flex; flex-direction:column; line-height:1.1; }
+  .brand .name{ font-family:'Fraunces',serif; font-size:26px; font-weight:600; letter-spacing:.2px; }
+  .brand .name em{ font-style:normal; color:var(--rose); font-weight:600; }
+  .brand .tag{ font-size:11px; letter-spacing:1.6px; color:#C9B8AE; margin-top:4px; text-transform:uppercase; }
+
+  /* ── CONFIGURAÇÕES / TEMA ── */
+  .icon-btn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#F4E9E2;display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;transition:.15s;flex-shrink:0}
+  .icon-btn:hover{background:rgba(255,255,255,.2)}
+  .settings-menu{
+    position:absolute;top:calc(100% + 10px);right:0;background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 12px 40px rgba(0,0,0,.16);padding:8px;min-width:190px;
+    z-index:400;display:none;
+  }
+  .settings-menu.open{display:block}
+  .settings-menu-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);padding:6px 10px 8px}
+  .settings-opt{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    padding:9px 10px;border:none;background:none;border-radius:8px;cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:.86rem;font-weight:500;color:var(--ink);
+    transition:.15s;
+  }
+  .settings-opt:hover{background:var(--bg)}
+  .settings-opt.active{background:var(--surface-soft);color:var(--rose-dark);font-weight:700}
+  .settings-opt .check{margin-left:auto;font-size:.8rem;opacity:0;color:var(--rose)}
+  .settings-opt.active .check{opacity:1}
+
+  .steps-mini{ display:flex; gap:8px; align-items:center; }
+  .steps-mini .dot{
+    width:30px; height:30px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:600;
+    background:rgba(255,255,255,.08);
+    color:#C9B8AE;
+    border:1px solid rgba(255,255,255,.14);
+    transition:.25s;
+  }
+  .steps-mini .dot.active{ background:var(--rose); color:#fff; border-color:var(--rose); }
+  .steps-mini .dot.done{ background:#6B4A40; color:#F4E9E2; border-color:#6B4A40; }
+  .steps-mini .sep{ width:18px; height:1px; background:rgba(255,255,255,.18); }
+
+  /* ===================== LAYOUT ===================== */
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:36px 32px 80px;
+  }
+  .page-head{ margin-bottom:28px; }
+  .page-head h1{ font-size:30px; font-weight:600; margin:0 0 6px; }
+  .page-head p{ color:var(--ink-soft); margin:0; font-size:15px; }
+
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width:1100px){
+    .layout{ grid-template-columns:1fr; }
+  }
+
+  .card{
+    background:var(--surface);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);
+    padding:28px;
+  }
+  .card + .card{ margin-top:20px; }
+
+  .card-head{
+    display:flex; align-items:center; justify-content:between;
+    gap:10px; margin-bottom:18px;
+  }
+  .card-head .bullet{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--rose); flex:0 0 auto;
+  }
+  .card-head h2{ font-size:19px; font-weight:600; margin:0; flex:1; }
+  .card-head .count{
+    font-size:12px; color:var(--rose-dark);
+    background:var(--surface-soft); border-radius:999px;
+    padding:3px 10px; font-weight:600;
+  }
+  .hr{ border:none; border-top:1px solid var(--line); margin:0 0 18px; }
+
+  /* ===================== SERVIÇOS (grade de categorias) ===================== */
+  .cat-group{ margin-bottom:6px; }
+  .cat-title{
+    display:flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; letter-spacing:.6px;
+    text-transform:uppercase; color:var(--rose-dark);
+    margin:22px 0 12px;
+  }
+  .cat-title:first-child{ margin-top:0; }
+
+  .svc-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px,1fr));
+    gap:10px;
+  }
+  .svc-card{
+    border:1.5px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:13px 14px;
+    background:var(--surface);
+    transition:.15s;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    position:relative;
+  }
+  .svc-card:hover{ border-color:var(--rose); }
+  .svc-card.selected{
+    border-color:var(--rose);
+    background:var(--surface-soft);
+  }
+  .svc-card .top{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .svc-card .svc-name{ font-size:14.5px; font-weight:600; line-height:1.3; }
+  .svc-card .svc-price{ font-size:13.5px; font-weight:700; color:var(--rose-dark); white-space:nowrap; }
+  .svc-card .svc-meta{ font-size:12px; color:var(--ink-soft); }
+  .svc-check{
+    width:18px; height:18px; border-radius:6px;
+    border:1.5px solid var(--line); flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--surface); font-size:12px; color:#fff;
+    transition:.15s;
+  }
+  .svc-card.selected .svc-check{ background:var(--rose); border-color:var(--rose); }
+
+  .empty-state{
+    text-align:center; padding:40px 20px; color:var(--ink-soft);
+  }
+  .empty-state .ic{ font-size:30px; margin-bottom:10px; }
+  .empty-state strong{ display:block; color:var(--ink); margin-bottom:4px; font-size:15px; }
+  .empty-state a.fix{ color:var(--rose-dark); font-weight:600; text-decoration:underline; }
+
+  /* ===================== PROFISSIONAIS ===================== */
+  .pro-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(210px,1fr));
+    gap:12px;
+  }
+  .pro-card{
+    border:1.5px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:16px;
+    text-align:center;
+    background:var(--surface);
+    transition:.15s;
+  }
+  .pro-card:hover{ border-color:var(--rose); }
+  .pro-card.selected{ border-color:var(--rose); background:var(--surface-soft); }
+  .pro-avatar{
+    width:52px; height:52px; border-radius:50%;
+    background:linear-gradient(135deg,var(--rose),var(--rose-dark));
+    color:#fff; font-weight:700; font-size:18px;
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 10px;
+  }
+  .pro-name{ font-weight:600; font-size:14.5px; margin-bottom:3px; }
+  .pro-specs{ font-size:11.5px; color:var(--ink-soft); line-height:1.4; }
+  .pro-any{
+    border:1.5px dashed var(--line);
+    border-radius:var(--radius-md);
+    padding:16px;
+    text-align:center;
+    background:var(--surface);
+    transition:.15s;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .pro-any:hover{ border-color:var(--rose); }
+  .pro-any.selected{ border-color:var(--rose); background:var(--surface-soft); border-style:solid; }
+  .pro-any .ic{ font-size:22px; margin-bottom:8px; }
+
+  /* ===================== DATA / HORÁRIO ===================== */
+  .date-strip{
+    display:flex; gap:10px; overflow-x:auto; padding-bottom:6px;
+    scrollbar-width:thin;
+  }
+  .date-pill{
+    flex:0 0 auto; width:64px;
+    border:1.5px solid var(--line); border-radius:var(--radius-md);
+    padding:10px 0; text-align:center; background:var(--surface);
+    transition:.15s;
+  }
+  .date-pill:hover{ border-color:var(--rose); }
+  .date-pill.selected{ background:var(--rose); border-color:var(--rose); color:#fff; }
+  .date-pill .dow{ font-size:11px; text-transform:uppercase; opacity:.75; font-weight:600; }
+  .date-pill .day{ font-size:18px; font-weight:700; margin:2px 0; }
+  .date-pill .mon{ font-size:10.5px; opacity:.75; text-transform:uppercase; }
+
+  .time-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(78px,1fr));
+    gap:9px;
+    margin-top:16px;
+  }
+  .time-slot{
+    border:1.5px solid var(--line); border-radius:var(--radius-sm);
+    padding:9px 0; text-align:center; font-size:13.5px; font-weight:600;
+    background:var(--surface); transition:.15s; color:var(--ink);
+  }
+  .time-slot:hover{ border-color:var(--rose); }
+  .time-slot.selected{ background:var(--rose); border-color:var(--rose); color:#fff; }
+  .time-slot.unavailable{
+    color:#C9BFB6; background:#F7F2ED; border-color:#F0E7DD;
+    cursor:not-allowed; text-decoration:line-through;
+  }
+
+  /* ===================== PAGAMENTO ===================== */
+  .pay-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .pay-card{
+    border:1.5px solid var(--line); border-radius:var(--radius-md);
+    padding:14px 10px; text-align:center; background:var(--surface); transition:.15s;
+  }
+  .pay-card:hover{ border-color:var(--rose); }
+  .pay-card.selected{ border-color:var(--rose); background:var(--surface-soft); }
+  .pay-card .ic{ font-size:22px; margin-bottom:6px; display:block; }
+  .pay-card .label{ font-size:13px; font-weight:600; }
+
+  /* ===================== SEUS DADOS (CLIENTE) ===================== */
+  .cliente-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  @media (max-width:560px){
+    .cliente-grid{ grid-template-columns:1fr; }
+    /* iOS dá zoom automático em inputs com fonte menor que 16px — muito
+       ruim numa tela de agendamento onde o cliente digita nome/whatsapp
+       pelo celular. */
+    .field input{ font-size:16px!important; }
+  }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{
+    font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.06em; color:var(--ink-soft);
+  }
+  .field input{
+    padding:11px 14px; border:1.5px solid var(--line); border-radius:var(--radius-sm);
+    font-family:'Inter',sans-serif; font-size:14px; color:var(--ink);
+    background:var(--bg); outline:none; transition:.15s;
+  }
+  .field input:focus{ border-color:var(--rose); background:var(--surface); }
+  .field input.invalid{ border-color:var(--danger); }
+  .field-hint{ font-size:12px; color:var(--ink-soft); margin-top:12px; }
+
+  /* ===================== SIDEBAR RESUMO ===================== */
+  .summary{
+    position:sticky; top:24px;
+  }
+  .summary .card-head h2{ font-size:18px; }
+  .sum-line{
+    display:flex; justify-content:space-between; gap:10px;
+    font-size:13.5px; padding:9px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .sum-line:last-of-type{ border-bottom:none; }
+  .sum-line .lbl{ color:var(--ink-soft); }
+  .sum-line .val{ font-weight:600; text-align:right; }
+  .sum-empty{ font-size:13px; color:var(--ink-soft); font-style:italic; }
+
+  .sum-services{ margin:6px 0 14px; }
+  .sum-svc-row{
+    display:flex; justify-content:space-between; font-size:13px;
+    padding:6px 0; gap:8px;
+  }
+  .sum-svc-row .n{ color:var(--ink); }
+  .sum-svc-row .p{ font-weight:600; color:var(--rose-dark); white-space:nowrap; }
+
+  .sum-total{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-top:14px; padding-top:14px; border-top:1.5px solid var(--line);
+  }
+  .sum-total .lbl{ font-size:14px; font-weight:600; }
+  .sum-total .val{ font-size:24px; font-weight:700; color:var(--rose-dark); font-family:'Fraunces',serif; }
+
+  .btn{
+    width:100%; padding:14px 0; border-radius:999px;
+    border:none; font-weight:700; font-size:14.5px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition:.18s;
+  }
+  .btn-primary{ background:var(--rose); color:#fff; margin-top:18px; }
+  .btn-primary:hover:not(:disabled){ background:var(--rose-dark); }
+  .btn-primary:disabled{ background:#E7D9D0; color:#fff; cursor:not-allowed; }
+  .btn-whats{
+    background:var(--surface); color:#3C8254; border:1.5px solid #BFE2CC; margin-top:10px;
+  }
+  .btn-whats:hover:not(:disabled){ background:#F1FAF4; }
+  .btn-whats:disabled{ opacity:.45; cursor:not-allowed; }
+
+  .req-hint{ font-size:11.5px; color:var(--ink-soft); text-align:center; margin-top:10px; }
+
+  /* ===================== TOAST ===================== */
+  .toast{
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--success-bg); color:#2F5B3B; border:1.5px solid #BFE2CC;
+    padding:14px 22px; border-radius:var(--radius-md);
+    font-size:14px; font-weight:600; box-shadow:var(--shadow);
+    opacity:0; pointer-events:none; transition:.3s;
+    display:flex; align-items:center; gap:10px; z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ===================== MODAL CONFIRMAÇÃO ===================== */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(43,35,32,.5);
+    display:flex; align-items:center; justify-content:center;
+    z-index:80; opacity:0; pointer-events:none; transition:.2s;
+    padding:20px;
+  }
+  .modal-overlay.show{ opacity:1; pointer-events:auto; }
+  .modal{
+    background:var(--surface); border-radius:var(--radius-lg);
+    max-width:420px; width:100%; padding:32px;
+    text-align:center; transform:translateY(10px); transition:.2s;
+    box-shadow:var(--shadow);
+  }
+  .modal-overlay.show .modal{ transform:translateY(0); }
+  .modal .ic{
+    width:56px; height:56px; border-radius:50%;
+    background:var(--success-bg); color:var(--success);
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; margin:0 auto 16px;
+  }
+  .modal h3{ font-size:21px; margin:0 0 8px; }
+  .modal p{ color:var(--ink-soft); font-size:14px; margin:0 0 22px; line-height:1.5; }
+  .modal-actions{ display:flex; flex-direction:column; gap:10px; }
+
+  /* utilitário */
+  .hidden{ display:none !important; }
+
+  @media (max-width:560px){
+    .topbar{ padding:14px 18px; }
+    .brand .name{ font-size:21px; }
+    .steps-mini .dot{ width:26px; height:26px; font-size:12px; }
+    .steps-mini .sep{ width:12px; }
+    .wrap{ padding:24px 16px 60px; }
+    .card{ padding:20px; }
+    .icon-btn{ width:34px; height:34px; font-size:.92rem; }
+    .settings-menu{ min-width:170px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ===================== TOPO ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="name"><em>TAPPH</em></span>
+      <span class="tag">Agendamento Online</span>
+    </div>
+    <div class="steps-mini" id="stepsMini">
+      <div class="dot active" data-step="1">1</div>
+      <div class="sep"></div>
+      <div class="dot" data-step="2">2</div>
+      <div class="sep"></div>
+      <div class="dot" data-step="3">3</div>
+      <div class="sep"></div>
+      <div class="dot" data-step="4">4</div>
+      <div class="sep"></div>
+      <div class="dot" data-step="5">5</div>
+    </div>
+    <div style="position:relative">
+      <button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
+      <div class="settings-menu" id="settingsMenu">
+        <div class="settings-menu-title">Tema</div>
+        <button class="settings-opt" id="opt-light" onclick="setTema('light')">
+          <span>☀️</span><span>Claro</span><span class="check">✓</span>
+        </button>
+        <button class="settings-opt" id="opt-dark" onclick="setTema('dark')">
+          <span>🌙</span><span>Escuro</span><span class="check">✓</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="page-head">
+      <h1 class="serif">Marque seu horário</h1>
+      <p>Escolha os serviços, o profissional, o melhor dia e horário para você.</p>
+    </div>
+
+    <div class="layout">
+
+      <!-- ===================== COLUNA PRINCIPAL ===================== -->
+      <div class="main-col">
+
+        <!-- ---------- 1. SERVIÇOS ---------- -->
+        <section class="card" id="cardServicos">
+          <div class="card-head">
+            <span class="bullet"></span>
+            <h2>1. Escolha os serviços</h2>
+            <span class="count" id="countServicos">0 selecionado(s)</span>
+          </div>
+          <hr class="hr">
+          <div id="servicosWrap"><!-- preenchido via JS --></div>
+        </section>
+
+        <!-- ---------- 2. PROFISSIONAL ---------- -->
+        <section class="card" id="cardProfissional">
+          <div class="card-head">
+            <span class="bullet"></span>
+            <h2>2. Escolha o profissional</h2>
+          </div>
+          <hr class="hr">
+          <div id="profissionaisWrap"><!-- preenchido via JS --></div>
+        </section>
+
+        <!-- ---------- 3. DATA E HORÁRIO ---------- -->
+        <section class="card" id="cardData">
+          <div class="card-head">
+            <span class="bullet"></span>
+            <h2>3. Escolha a data e o horário</h2>
+          </div>
+          <hr class="hr">
+          <div class="date-strip" id="dateStrip"></div>
+          <div class="time-grid" id="timeGrid"></div>
+        </section>
+
+        <!-- ---------- 4. PAGAMENTO ---------- -->
+        <section class="card" id="cardPagamento">
+          <div class="card-head">
+            <span class="bullet"></span>
+            <h2>4. Forma de pagamento</h2>
+          </div>
+          <hr class="hr">
+          <div class="pay-grid" id="payGrid"></div>
+        </section>
+
+        <!-- ---------- 5. SEUS DADOS ---------- -->
+        <section class="card" id="cardCliente">
+          <div class="card-head">
+            <span class="bullet"></span>
+            <h2>5. Seus dados</h2>
+          </div>
+          <hr class="hr">
+          <div class="cliente-grid">
+            <div class="field">
+              <label for="inputClienteNome">Nome completo *</label>
+              <input type="text" id="inputClienteNome" placeholder="Ex: Maria Souza" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="inputClienteWpp">WhatsApp *</label>
+              <input type="text" id="inputClienteWpp" placeholder="(11) 9 9999-9999" autocomplete="tel" maxlength="16">
+            </div>
+          </div>
+          <p class="field-hint">Usamos seus dados só para confirmar e te avisar sobre o agendamento.</p>
+        </section>
+
+      </div>
+
+      <!-- ===================== SIDEBAR — RESUMO ===================== -->
+      <aside class="summary">
+        <section class="card">
+          <div class="card-head">
+            <span class="bullet"></span>
+            <h2>Resumo do agendamento</h2>
+          </div>
+          <hr class="hr">
+
+          <div class="sum-services" id="sumServices">
+            <div class="sum-empty">Nenhum serviço selecionado ainda.</div>
+          </div>
+
+          <div class="sum-line">
+            <span class="lbl">Profissional</span>
+            <span class="val" id="sumPro">—</span>
+          </div>
+          <div class="sum-line">
+            <span class="lbl">Data</span>
+            <span class="val" id="sumData">—</span>
+          </div>
+          <div class="sum-line">
+            <span class="lbl">Horário</span>
+            <span class="val" id="sumHora">—</span>
+          </div>
+          <div class="sum-line">
+            <span class="lbl">Pagamento</span>
+            <span class="val" id="sumPagamento">—</span>
+          </div>
+          <div class="sum-line">
+            <span class="lbl">Cliente</span>
+            <span class="val" id="sumCliente">—</span>
+          </div>
+
+          <div class="sum-total">
+            <span class="lbl">Total</span>
+            <span class="val" id="sumTotal">R$ 0,00</span>
+          </div>
+
+          <button class="btn btn-primary" id="btnConfirmar" disabled>
+            Confirmar agendamento
+          </button>
+          <button class="btn btn-whats" id="btnWhats" disabled>
+            📲 Enviar resumo por WhatsApp
+          </button>
+          <p class="req-hint" id="reqHint">Preencha todas as etapas para continuar.</p>
+        </section>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DE CONFIRMAÇÃO ===================== -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="ic">✓</div>
+      <h3 class="serif">Agendamento confirmado!</h3>
+      <p id="modalText">Seu horário foi reservado com sucesso. Você pode enviar o resumo para o seu WhatsApp ou da loja.</p>
+      <div class="modal-actions">
+        <button class="btn btn-whats" id="btnWhatsModal">📲 Enviar por WhatsApp</button>
+        <button class="btn btn-primary" id="btnNovoAgendamento" style="margin-top:0;">Fazer novo agendamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div class="toast" id="toast">✓ <span id="toastMsg">Ação realizada com sucesso.</span></div>
+
+<script>
+/* ======================================================================
+   STUDIO BEAUTÉ — PÁGINA DE AGENDAMENTO DO CLIENTE
+   ----------------------------------------------------------------------
+   Lê os colaboradores cadastrados em localStorage (mesma chave usada na
+   tela colaboradores.html) e monta dinamicamente:
+     1) Catálogo de serviços (deduplicado a partir das especialidades)
+     2) Lista de profissionais filtrável por serviço selecionado
+     3) Calendário simples (14 dias) + grade de horários
+     4) Formas de pagamento
+     5) Resumo + confirmação (salva em "agendamentos" no localStorage)
+        + opção de enviar resumo via WhatsApp (wa.me)
+   ====================================================================== */
+
+/* -----------------------------------------------------------------------
+   1. CONFIGURAÇÃO — ajuste aqui conforme o schema real do seu localStorage
+   ----------------------------------------------------------------------- */
+const CONFIG = {
+  STORAGE_KEY_COLABORADORES: 'colaboradores',   // chave usada em colaboradores.html
+  STORAGE_KEY_AGENDAMENTOS:  'agendamentos',    // onde salvamos os agendamentos feitos
+  WHATSAPP_LOJA: '5511963293350',               // número da loja para receber o resumo (apenas dígitos, com DDI)
+  DIAS_VISIVEIS: 14,                            // quantos dias mostrar no seletor de data
+  HORARIO_ABERTURA: 8,                          // 08:00
+  HORARIO_FECHAMENTO: 19,                       // até 19:00 (último slot 18:xx dependendo do intervalo)
+  INTERVALO_MINUTOS: 30,
+  FECHADO_DOMINGO: true,
+  ICONES_CATEGORIA: {
+    'CABELO': '✂️',
+    'MANICURE & PEDICURE': '💅',
+    'ESTÉTICA FACIAL': '🌸',
+    'ESTÉTICA CORPORAL': '🧖',
+    'RELAXAMENTO & BEM-ESTAR': '🧘',
+    'BARBEARIA': '🪒'
+  }
+};
+
+/* -----------------------------------------------------------------------
+   2. ESTADO DA APLICAÇÃO
+   ----------------------------------------------------------------------- */
+const state = {
+  colaboradores: [],     // dados crus carregados do localStorage
+  servicos: [],          // catálogo deduplicado: {id, nome, categoria, precoMin, precoMax}
+  servicosSelecionados: [], // ids dos serviços escolhidos
+  profissionalId: null,  // null + qualquerProfissional=true => "qualquer disponível"
+  qualquerProfissional: false,
+  dataSelecionada: null, // 'YYYY-MM-DD'
+  horaSelecionada: null, // 'HH:MM'
+  pagamento: null,       // 'pix' | 'cartao' | 'dinheiro' | 'link'
+  clienteNome: '',
+  clienteWpp: '',
+  horariosOcupados: {}   // {colaboradorId: {data: [horas ocupadas]}} — mock simples
+};
+
+const FORMAS_PAGAMENTO = [
+  { id:'pix',      label:'Pix',               ic:'💠' },
+  { id:'cartao',   label:'Cartão',            ic:'💳' },
+  { id:'dinheiro', label:'Dinheiro',          ic:'💵' },
+  { id:'link',     label:'Link de Pagamento', ic:'🔗' }
+];
+
+/* -----------------------------------------------------------------------
+   3. CARREGAMENTO DOS DADOS (localStorage)
+   ----------------------------------------------------------------------- */
+function carregarColaboradores(){
+  let raw = null;
+  try{
+    raw = localStorage.getItem(CONFIG.STORAGE_KEY_COLABORADORES);
+  }catch(e){
+    console.warn('Não foi possível acessar o localStorage.', e);
+  }
+
+  if(!raw){
+    state.colaboradores = [];
+    return;
+  }
+
+  try{
+    const parsed = JSON.parse(raw);
+    state.colaboradores = Array.isArray(parsed) ? parsed : [];
+  }catch(e){
+    console.error('Erro ao interpretar dados de colaboradores no localStorage:', e);
+    state.colaboradores = [];
+  }
+}
+
+/*
+  Mapa de NOME DO SERVIÇO -> CATEGORIA, espelhando exatamente os grupos
+  definidos em colaboradores.html (constante GRUPOS). Isso é necessário
+  porque colaboradores.html salva cada serviço apenas como { nome, valor }
+  — sem guardar a categoria — então aqui recuperamos o agrupamento visual
+  inferindo a categoria pelo nome do serviço.
+
+  Se algum serviço novo for adicionado em colaboradores.html e não constar
+  aqui, ele simplesmente cai em "OUTROS" (sem quebrar nada).
+*/
+const MAPA_CATEGORIA_POR_SERVICO = (() => {
+  const GRUPOS_ESPELHO = {
+    'CABELO': ["Corte Feminino","Corte Masculino","Corte Infantil","Escova Progressiva","Escova Definitiva","Escova Modeladora","Hidratação","Nutrição Capilar","Cauterização","Coloração","Mechas / Balayage","Ombre Hair","Luzes","Tonalização","Reflexo","Permanente","Relaxamento","Cronograma Capilar","Penteado / Coque","Tranças / Nagô","Selagem Capilar"],
+    'MANICURE & PEDICURE': ["Manicure Convencional","Pedicure Convencional","Esmaltação em Gel","Unhas Acrílicas","Unhas em Fibra","Unhas em Porcelana","Nail Art / Decoração","Alongamento Francês","Banho de Gel","Blindagem de Unhas","Spa dos Pés","Press-On / Unhas Postiças"],
+    'ESTÉTICA FACIAL': ["Limpeza de Pele","Peeling Químico","Peeling de Diamante","Microagulhamento","Radiofrequência Facial","Ultrassom Facial","Drenagem Facial","LED Terapia","Dermaplaning","Sobrancelha (Design)","Sobrancelha (Micropigmentação)","Sobrancelha (Brow Lamination)","Sobrancelha (Henna)","Cílios (Extensão)","Cílios (Lifting)","Maquiagem Profissional","Maquiagem Artística","Automaquiagem (Ensino)"],
+    'ESTÉTICA CORPORAL': ["Massagem Relaxante","Massagem Modeladora","Drenagem Linfática","Pressoterapia","Endermologia","Criolipólise","Ultracavitação","Radiofrequência Corporal","Esfoliação Corporal","Envolvimento Corporal (Wrap)","Tratamento para Celulite","Depilação (Cera)","Depilação (Linha)","Depilação a Laser","Eletroestimulação (EMS)"],
+    'RELAXAMENTO & BEM-ESTAR': ["Reflexologia","Hot Stone Massage","Shiatsu","Aromaterapia","Spa Day (Pacote)","Tratamento Capilar c/ Vapor","Banho de Imersão","Hidratação Corporal Profunda"],
+    'BARBEARIA': ["Corte Masculino Clássico","Barba (Navalhada)","Barba (Modelagem)","Pigmentação de Barba","Hidratação para Barba","Sobrancelha Masculina"]
+  };
+  const mapa = {};
+  Object.entries(GRUPOS_ESPELHO).forEach(([categoria, itens]) => {
+    itens.forEach(nome => { mapa[nome] = categoria; });
+  });
+  return mapa;
+})();
+
+function categoriaDoServico(nomeServico){
+  return MAPA_CATEGORIA_POR_SERVICO[nomeServico] || 'OUTROS';
+}
+
+/*
+  Monta o catálogo único de serviços a partir dos serviços de cada
+  colaborador, no formato real salvo por colaboradores.html:
+    colaborador.servicos = [{ nome, valor }, ...]   (sem categoria)
+
+  A categoria de cada serviço é inferida pelo nome via
+  MAPA_CATEGORIA_POR_SERVICO, para manter o agrupamento visual por grupo
+  (Cabelo, Barbearia, etc.) mesmo sem esse dado vir salvo explicitamente.
+*/
+function extrairEspecialidades(colaborador){
+  if(Array.isArray(colaborador.servicos)){
+    return colaborador.servicos.map(e => {
+      const nomeServico = e.nome || e.servico || 'Serviço';
+      return {
+        categoria: (e.categoria || categoriaDoServico(nomeServico)).toUpperCase(),
+        servico:   nomeServico,
+        valor:     Number(e.valor != null ? e.valor : e.preco || 0)
+      };
+    });
+  }
+  // Compatibilidade com um formato alternativo mais antigo, caso exista.
+  if(Array.isArray(colaborador.especialidades)){
+    return colaborador.especialidades.map(e => {
+      const nomeServico = e.servico || e.nome || e.especialidade || 'Serviço';
+      return {
+        categoria: (e.categoria || e.grupo || categoriaDoServico(nomeServico)).toUpperCase(),
+        servico:   nomeServico,
+        valor:     Number(e.valor || e.preco || 0)
+      };
+    });
+  }
+  return [];
+}
+
+function montarCatalogoServicos(){
+  const mapa = new Map(); // chave: categoria||servico  -> {id, nome, categoria, precoMin, precoMax}
+
+  state.colaboradores.forEach(colab => {
+    const specs = extrairEspecialidades(colab);
+    specs.forEach(s => {
+      const chave = s.categoria + '||' + s.servico;
+      if(!mapa.has(chave)){
+        mapa.set(chave, {
+          id: chave,
+          nome: s.servico,
+          categoria: s.categoria,
+          precoMin: s.valor,
+          precoMax: s.valor
+        });
+      }else{
+        const item = mapa.get(chave);
+        item.precoMin = Math.min(item.precoMin, s.valor);
+        item.precoMax = Math.max(item.precoMax, s.valor);
+      }
+    });
+  });
+
+  state.servicos = Array.from(mapa.values());
+}
+
+/* -----------------------------------------------------------------------
+   4. RENDER — SERVIÇOS
+   ----------------------------------------------------------------------- */
+function formatarPreco(v){
+  return v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+}
+
+function renderServicos(){
+  const wrap = document.getElementById('servicosWrap');
+
+  if(state.servicos.length === 0){
+    wrap.innerHTML = `
+      <div class="empty-state">
+        <div class="ic">🗂️</div>
+        <strong>Nenhum serviço cadastrado ainda</strong>
+        Cadastre colaboradores com especialidades e valores na tela
+        <a class="fix" href="colaboradores.html">Colaboradores</a> para que os
+        serviços apareçam aqui automaticamente.
+      </div>`;
+    return;
+  }
+
+  // Agrupa por categoria, na ordem em que aparecem
+  const categorias = [];
+  state.servicos.forEach(s => { if(!categorias.includes(s.categoria)) categorias.push(s.categoria); });
+
+  wrap.innerHTML = categorias.map(cat => {
+    const icone = CONFIG.ICONES_CATEGORIA[cat] || '✨';
+    const servicosCategoria = state.servicos.filter(s => s.categoria === cat);
+
+    return `
+      <div class="cat-group">
+        <div class="cat-title">${icone} ${cat}</div>
+        <div class="svc-grid">
+          ${servicosCategoria.map(s => {
+            const selecionado = state.servicosSelecionados.includes(s.id);
+            const precoTexto = s.precoMin === s.precoMax
+              ? formatarPreco(s.precoMin)
+              : `${formatarPreco(s.precoMin)} – ${formatarPreco(s.precoMax)}`;
+            return `
+              <button type="button" class="svc-card ${selecionado ? 'selected':''}" data-id="${s.id}" onclick="toggleServico('${s.id}')">
+                <div class="top">
+                  <span class="svc-name">${s.nome}</span>
+                  <span class="svc-check">${selecionado ? '✓' : ''}</span>
+                </div>
+                <span class="svc-price">${precoTexto}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleServico(id){
+  const idx = state.servicosSelecionados.indexOf(id);
+  if(idx >= 0){
+    state.servicosSelecionados.splice(idx,1);
+  }else{
+    state.servicosSelecionados.push(id);
+  }
+
+  // Ao mudar os serviços, o profissional escolhido pode não atender mais
+  // a combinação — então revalidamos a seleção de profissional.
+  validarProfissionalSelecionado();
+
+  renderServicos();
+  renderProfissionais();
+  atualizarResumo();
+}
+
+/* -----------------------------------------------------------------------
+   5. RENDER — PROFISSIONAIS
+   ----------------------------------------------------------------------- */
+function colaboradorAtendeServico(colab, servicoId){
+  const specs = extrairEspecialidades(colab);
+  return specs.some(s => (s.categoria + '||' + s.servico) === servicoId);
+}
+
+function colaboradoresDisponiveis(){
+  if(state.servicosSelecionados.length === 0) return state.colaboradores;
+  // Mostra apenas quem atende a TODOS os serviços marcados.
+  return state.colaboradores.filter(colab =>
+    state.servicosSelecionados.every(svcId => colaboradorAtendeServico(colab, svcId))
+  );
+}
+
+function iniciais(nome){
+  return (nome || '?').trim().split(/\s+/).slice(0,2).map(p => p[0].toUpperCase()).join('');
+}
+
+function renderProfissionais(){
+  const wrap = document.getElementById('profissionaisWrap');
+  const disponiveis = colaboradoresDisponiveis();
+
+  if(state.servicosSelecionados.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><div class="ic">👈</div><strong>Selecione um serviço primeiro</strong>Assim mostramos só quem atende o que você precisa.</div>`;
+    return;
+  }
+
+  if(disponiveis.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><div class="ic">😕</div><strong>Nenhum profissional atende essa combinação</strong>Tente selecionar os serviços separadamente ou escolher outra combinação.</div>`;
+    return;
+  }
+
+  const cards = disponiveis.map(colab => {
+    const specs = extrairEspecialidades(colab);
+    const resumoSpecs = specs.slice(0,3).map(s => s.servico).join(', ') + (specs.length > 3 ? '…' : '');
+    const selecionado = !state.qualquerProfissional && state.profissionalId === colab.id;
+    return `
+      <button type="button" class="pro-card ${selecionado ? 'selected':''}" onclick="selecionarProfissional('${colab.id}')">
+        <div class="pro-avatar">${iniciais(colab.nome)}</div>
+        <div class="pro-name">${colab.nome || 'Sem nome'}</div>
+        <div class="pro-specs">${resumoSpecs || 'Especialidades não informadas'}</div>
+      </button>`;
+  }).join('');
+
+  const anyCard = `
+    <button type="button" class="pro-any ${state.qualquerProfissional ? 'selected':''}" onclick="selecionarQualquerProfissional()">
+      <span class="ic">⭐</span>
+      <div class="pro-name">Qualquer profissional</div>
+      <div class="pro-specs">Primeiro horário disponível</div>
+    </button>`;
+
+  wrap.innerHTML = anyCard + cards;
+}
+
+function selecionarProfissional(id){
+  state.profissionalId = Number(id); // garante número — colab.id vem como number do localStorage
+  state.qualquerProfissional = false;
+  // Mudar profissional pode invalidar o horário já escolhido (agenda diferente)
+  state.horaSelecionada = null;
+  renderProfissionais();
+  renderHorarios();
+  atualizarResumo();
+}
+
+function selecionarQualquerProfissional(){
+  state.qualquerProfissional = true;
+  state.profissionalId = null;
+  state.horaSelecionada = null;
+  renderProfissionais();
+  renderHorarios();
+  atualizarResumo();
+}
+
+function validarProfissionalSelecionado(){
+  if(state.qualquerProfissional) return;
+  if(!state.profissionalId) return;
+  const aindaValido = colaboradoresDisponiveis().some(c => c.id === state.profissionalId);
+  if(!aindaValido){
+    state.profissionalId = null;
+    state.horaSelecionada = null;
+  }
+}
+
+/* -----------------------------------------------------------------------
+   6. RENDER — DATA
+   ----------------------------------------------------------------------- */
+const DIAS_SEMANA = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+const MESES = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+
+function formatarDataISO(date){
+  const y = date.getFullYear();
+  const m = String(date.getMonth()+1).padStart(2,'0');
+  const d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+
+function renderDatas(){
+  const strip = document.getElementById('dateStrip');
+  const hoje = new Date();
+  hoje.setHours(0,0,0,0);
+
+  let html = '';
+  for(let i=0; i<CONFIG.DIAS_VISIVEIS; i++){
+    const d = new Date(hoje);
+    d.setDate(hoje.getDate() + i);
+    const iso = formatarDataISO(d);
+    const domingo = d.getDay() === 0;
+    const fechado = CONFIG.FECHADO_DOMINGO && domingo;
+    const selecionado = state.dataSelecionada === iso;
+
+    html += `
+      <button type="button"
+        class="date-pill ${selecionado ? 'selected':''}"
+        ${fechado ? 'disabled style="opacity:.35;cursor:not-allowed;"' : ''}
+        onclick="${fechado ? '' : `selecionarData('${iso}')`}">
+        <div class="dow">${DIAS_SEMANA[d.getDay()]}</div>
+        <div class="day">${d.getDate()}</div>
+        <div class="mon">${MESES[d.getMonth()]}</div>
+      </button>`;
+  }
+  strip.innerHTML = html;
+}
+
+function selecionarData(iso){
+  state.dataSelecionada = iso;
+  state.horaSelecionada = null;
+  renderDatas();
+  renderHorarios();
+  atualizarResumo();
+}
+
+/* -----------------------------------------------------------------------
+   7. RENDER — HORÁRIOS
+   ----------------------------------------------------------------------- */
+function gerarSlotsHorario(){
+  const slots = [];
+  const totalMin = (CONFIG.HORARIO_FECHAMENTO - CONFIG.HORARIO_ABERTURA) * 60;
+  for(let m=0; m <= totalMin - CONFIG.INTERVALO_MINUTOS; m += CONFIG.INTERVALO_MINUTOS){
+    const horaTotal = CONFIG.HORARIO_ABERTURA * 60 + m;
+    const hh = String(Math.floor(horaTotal/60)).padStart(2,'0');
+    const mm = String(horaTotal % 60).padStart(2,'0');
+    slots.push(`${hh}:${mm}`);
+  }
+  return slots;
+}
+
+// Verifica se um horário já está ocupado para o profissional selecionado
+// (ou para qualquer um deles, no caso de "qualquer profissional").
+// Importante: precisa checar TANTO os agendamentos feitos pelo próprio
+// portal (chave 'agendamentos') QUANTO os criados/editados manualmente
+// dentro do admin (chave 'agendamentos_admin') — senão um horário marcado
+// pelo admin continua aparecendo como livre aqui, permitindo choque de
+// horário para o mesmo profissional.
+function carregarAgendamentosAdmin(){
+  try{
+    const raw = localStorage.getItem('agendamentos_admin');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  }catch(e){
+    console.error('Erro ao ler agendamentos do admin:', e);
+    return [];
+  }
+}
+
+function horarioOcupado(iso, hora){
+  if(!iso) return false;
+
+  const doPortal = carregarAgendamentosSalvos().filter(a => a.status !== 'cancelado').map(a => ({
+    data: a.data, hora: a.hora, profissionalId: a.profissionalId,
+  }));
+
+  // Agendamentos do admin guardam o profissional em "colaboradorId" (não
+  // "profissionalId") e podem ter status cancelado, que não deve bloquear.
+  const doAdmin = carregarAgendamentosAdmin().filter(a => a.status !== 'cancelado').map(a => ({
+    data: a.data, hora: a.hora, profissionalId: a.colaboradorId,
+  }));
+
+  return [...doPortal, ...doAdmin].some(a =>
+    a.data === iso &&
+    a.hora === hora &&
+    (state.qualquerProfissional || a.profissionalId === state.profissionalId)
+  );
+}
+
+function renderHorarios(){
+  const grid = document.getElementById('timeGrid');
+
+  if(!state.dataSelecionada){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="ic">📅</div><strong>Selecione uma data</strong>Os horários disponíveis aparecem aqui.</div>`;
+    return;
+  }
+  if(!state.qualquerProfissional && !state.profissionalId){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="ic">🧑‍🎨</div><strong>Selecione um profissional</strong>Assim mostramos os horários livres na agenda dele(a).</div>`;
+    return;
+  }
+
+  const slots = gerarSlotsHorario();
+  grid.innerHTML = slots.map(hora => {
+    const ocupado = horarioOcupado(state.dataSelecionada, hora);
+    const selecionado = state.horaSelecionada === hora;
+    return `
+      <button type="button"
+        class="time-slot ${selecionado ? 'selected':''} ${ocupado ? 'unavailable':''}"
+        ${ocupado ? 'disabled' : ''}
+        onclick="${ocupado ? '' : `selecionarHora('${hora}')`}">
+        ${hora}
+      </button>`;
+  }).join('');
+}
+
+function selecionarHora(hora){
+  state.horaSelecionada = hora;
+  renderHorarios();
+  atualizarResumo();
+}
+
+/* -----------------------------------------------------------------------
+   8. RENDER — PAGAMENTO
+   ----------------------------------------------------------------------- */
+function renderPagamento(){
+  const grid = document.getElementById('payGrid');
+  grid.innerHTML = FORMAS_PAGAMENTO.map(p => {
+    const selecionado = state.pagamento === p.id;
+    return `
+      <button type="button" class="pay-card ${selecionado ? 'selected':''}" onclick="selecionarPagamento('${p.id}')">
+        <span class="ic">${p.ic}</span>
+        <span class="label">${p.label}</span>
+      </button>`;
+  }).join('');
+}
+
+function selecionarPagamento(id){
+  state.pagamento = id;
+  renderPagamento();
+  atualizarResumo();
+}
+
+/* -----------------------------------------------------------------------
+   9. RESUMO + VALIDAÇÃO GERAL
+   ----------------------------------------------------------------------- */
+function getServicosSelecionadosObjs(){
+  return state.servicos.filter(s => state.servicosSelecionados.includes(s.id));
+}
+
+function calcularTotal(){
+  return getServicosSelecionadosObjs().reduce((acc, s) => acc + s.precoMax, 0);
+}
+
+function nomeProfissionalSelecionado(){
+  if(state.qualquerProfissional) return 'Qualquer profissional disponível';
+  const colab = state.colaboradores.find(c => c.id === state.profissionalId);
+  return colab ? colab.nome : null;
+}
+
+function formatarDataExibicao(iso){
+  if(!iso) return null;
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return `${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y} (${DIAS_SEMANA[dt.getDay()]})`;
+}
+
+function nomePagamentoSelecionado(){
+  const p = FORMAS_PAGAMENTO.find(p => p.id === state.pagamento);
+  return p ? p.label : null;
+}
+
+function whatsappValido(v){
+  const digitos = (v || '').replace(/\D/g, '');
+  return digitos.length >= 10; // DDD + número (com ou sem o 9 extra)
+}
+
+function tudoPreenchido(){
+  return state.servicosSelecionados.length > 0 &&
+         (state.qualquerProfissional || !!state.profissionalId) &&
+         !!state.dataSelecionada &&
+         !!state.horaSelecionada &&
+         !!state.pagamento &&
+         state.clienteNome.trim().length > 1 &&
+         whatsappValido(state.clienteWpp);
+}
+
+function atualizarStepsMini(){
+  const passos = [
+    state.servicosSelecionados.length > 0,
+    state.qualquerProfissional || !!state.profissionalId,
+    !!(state.dataSelecionada && state.horaSelecionada),
+    !!state.pagamento,
+    state.clienteNome.trim().length > 1 && whatsappValido(state.clienteWpp)
+  ];
+  document.querySelectorAll('#stepsMini .dot').forEach((dot, i) => {
+    dot.classList.remove('active','done');
+    if(passos[i]) dot.classList.add('done');
+    else if(passos.slice(0,i).every(Boolean)) dot.classList.add('active');
+  });
+}
+
+function atualizarResumo(){
+  // Serviços
+  const sumServices = document.getElementById('sumServices');
+  const selecionados = getServicosSelecionadosObjs();
+  if(selecionados.length === 0){
+    sumServices.innerHTML = `<div class="sum-empty">Nenhum serviço selecionado ainda.</div>`;
+  }else{
+    sumServices.innerHTML = selecionados.map(s => `
+      <div class="sum-svc-row">
+        <span class="n">${s.nome}</span>
+        <span class="p">${formatarPreco(s.precoMax)}</span>
+      </div>`).join('');
+  }
+
+  // Linhas
+  document.getElementById('sumPro').textContent   = nomeProfissionalSelecionado() || '—';
+  document.getElementById('sumData').textContent  = formatarDataExibicao(state.dataSelecionada) || '—';
+  document.getElementById('sumHora').textContent  = state.horaSelecionada || '—';
+  document.getElementById('sumPagamento').textContent = nomePagamentoSelecionado() || '—';
+  document.getElementById('sumCliente').textContent = state.clienteNome.trim() || '—';
+  document.getElementById('sumTotal').textContent = formatarPreco(calcularTotal());
+
+  // Botões
+  const pronto = tudoPreenchido();
+  const btnConfirmar = document.getElementById('btnConfirmar');
+  const btnWhats = document.getElementById('btnWhats');
+  const hint = document.getElementById('reqHint');
+
+  btnConfirmar.disabled = !pronto;
+  btnWhats.disabled = !pronto;
+  hint.textContent = pronto
+    ? 'Tudo certo! Revise e confirme seu agendamento.'
+    : 'Preencha todas as etapas para continuar.';
+
+  atualizarStepsMini();
+}
+
+/* -----------------------------------------------------------------------
+   10. PERSISTÊNCIA — SALVAR AGENDAMENTO
+   ----------------------------------------------------------------------- */
+function carregarAgendamentosSalvos(){
+  try{
+    const raw = localStorage.getItem(CONFIG.STORAGE_KEY_AGENDAMENTOS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  }catch(e){
+    console.error('Erro ao ler agendamentos salvos:', e);
+    return [];
+  }
+}
+
+function salvarAgendamento(){
+  const agendamentos = carregarAgendamentosSalvos();
+
+  const novo = {
+    id: 'ag_' + Date.now(),
+    criadoEm: new Date().toISOString(),
+    clienteNome: state.clienteNome.trim(),
+    clienteWpp: state.clienteWpp.trim(),
+    servicos: getServicosSelecionadosObjs().map(s => ({ nome: s.nome, categoria: s.categoria, valor: s.precoMax })),
+    profissionalId: state.qualquerProfissional ? null : state.profissionalId,
+    profissionalNome: nomeProfissionalSelecionado(),
+    data: state.dataSelecionada,
+    hora: state.horaSelecionada,
+    pagamento: state.pagamento,
+    total: calcularTotal(),
+    status: 'confirmado'
+  };
+
+  agendamentos.push(novo);
+
+  try{
+    localStorage.setItem(CONFIG.STORAGE_KEY_AGENDAMENTOS, JSON.stringify(agendamentos));
+  }catch(e){
+    console.error('Erro ao salvar agendamento:', e);
+    mostrarToast('Não foi possível salvar o agendamento localmente.');
+    return null;
+  }
+
+  return novo;
+}
+
+/* -----------------------------------------------------------------------
+   11. WHATSAPP — MONTAR E ABRIR MENSAGEM
+   ----------------------------------------------------------------------- */
+function montarMensagemWhatsapp(){
+  const servicosTxt = getServicosSelecionadosObjs()
+    .map(s => `• ${s.nome} — ${formatarPreco(s.precoMax)}`)
+    .join('\n');
+
+  return [
+    `*Novo agendamento — TAPPH*`,
+    ``,
+    `*Cliente:* ${state.clienteNome.trim()}`,
+    `*WhatsApp:* ${state.clienteWpp.trim()}`,
+    ``,
+    `*Serviços:*`,
+    servicosTxt,
+    ``,
+    `*Profissional:* ${nomeProfissionalSelecionado()}`,
+    `*Data:* ${formatarDataExibicao(state.dataSelecionada)}`,
+    `*Horário:* ${state.horaSelecionada}`,
+    `*Pagamento:* ${nomePagamentoSelecionado()}`,
+    ``,
+    `*Total: ${formatarPreco(calcularTotal())}*`
+  ].join('\n');
+}
+
+function abrirWhatsapp(){
+  const texto = encodeURIComponent(montarMensagemWhatsapp());
+  const url = `https://wa.me/${CONFIG.WHATSAPP_LOJA}?text=${texto}`;
+  window.open(url, '_blank');
+}
+
+/* -----------------------------------------------------------------------
+   12. TOAST + MODAL
+   ----------------------------------------------------------------------- */
+function mostrarToast(msg){
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function abrirModalConfirmacao(){
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function fecharModalConfirmacao(){
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function resetarFormulario(){
+  state.servicosSelecionados = [];
+  state.profissionalId = null;
+  state.qualquerProfissional = false;
+  state.dataSelecionada = null;
+  state.horaSelecionada = null;
+  state.pagamento = null;
+  state.clienteNome = '';
+  state.clienteWpp = '';
+
+  document.getElementById('inputClienteNome').value = '';
+  document.getElementById('inputClienteWpp').value = '';
+
+  // Restaura o botão de confirmação (pode ter ficado desabilitado/"Confirmando…"
+  // do agendamento anterior). O próprio atualizarResumo() abaixo recalcula se
+  // ele deve ficar habilitado ou não para o novo formulário em branco.
+  const btnConfirmar = document.getElementById('btnConfirmar');
+  btnConfirmar.textContent = 'Confirmar agendamento';
+
+  renderServicos();
+  renderProfissionais();
+  renderDatas();
+  renderHorarios();
+  renderPagamento();
+  atualizarResumo();
+  fecharModalConfirmacao();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* -----------------------------------------------------------------------
+   13. EVENTOS PRINCIPAIS
+   ----------------------------------------------------------------------- */
+document.getElementById('btnConfirmar').addEventListener('click', () => {
+  if(!tudoPreenchido()) return;
+  const btn = document.getElementById('btnConfirmar');
+  // Evita duplo agendamento: se o clique já está sendo processado (ou já
+  // foi confirmado), ignora cliques extras até o formulário ser reiniciado.
+  if(btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = 'Confirmando…';
+
+  const salvo = salvarAgendamento();
+  if(!salvo){
+    // Falhou ao salvar — libera o botão para o cliente tentar de novo.
+    btn.disabled = false;
+    btn.textContent = 'Confirmar agendamento';
+    return;
+  }
+  abrirModalConfirmacao();
+});
+
+document.getElementById('btnWhats').addEventListener('click', () => {
+  if(!tudoPreenchido()) return;
+  abrirWhatsapp();
+});
+
+document.getElementById('btnWhatsModal').addEventListener('click', abrirWhatsapp);
+document.getElementById('btnNovoAgendamento').addEventListener('click', resetarFormulario);
+
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'modalOverlay') fecharModalConfirmacao();
+});
+
+// Campo Nome do cliente
+document.getElementById('inputClienteNome').addEventListener('input', (e) => {
+  state.clienteNome = e.target.value;
+  atualizarResumo();
+});
+
+// Campo WhatsApp do cliente — mesma máscara usada em colaboradores.html
+document.getElementById('inputClienteWpp').addEventListener('input', (e) => {
+  let v = e.target.value.replace(/\D/g, '');
+  if(v.length <= 2) v = `(${v}`;
+  else if(v.length <= 7) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+  else if(v.length <= 11) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+  else v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7,11)}`;
+  e.target.value = v;
+  state.clienteWpp = v;
+  atualizarResumo();
+});
+
+/* -----------------------------------------------------------------------
+   14. INICIALIZAÇÃO
+   ----------------------------------------------------------------------- */
+function init(){
+  carregarColaboradores();
+  montarCatalogoServicos();
+
+  renderServicos();
+  renderProfissionais();
+  renderDatas();
+  renderHorarios();
+  renderPagamento();
+  atualizarResumo();
+}
+
+// ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────
+function toggleSettingsMenu(){
+  document.getElementById('settingsMenu').classList.toggle('open');
+}
+// Fecha o menu ao clicar fora dele
+document.addEventListener('click', function(e){
+  const btn  = document.getElementById('btnSettings');
+  const menu = document.getElementById('settingsMenu');
+  if(menu && menu.classList.contains('open') && !btn.contains(e.target) && !menu.contains(e.target)){
+    menu.classList.remove('open');
+  }
+});
+
+function setTema(tema){
+  if(tema === 'dark'){
+    document.documentElement.setAttribute('data-theme','dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try{ localStorage.setItem('tapph_theme', tema); }catch(e){}
+  atualizarMenuTema();
+}
+
+function atualizarMenuTema(){
+  const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  document.getElementById('opt-light').classList.toggle('active', atual === 'light');
+  document.getElementById('opt-dark').classList.toggle('active', atual === 'dark');
+}
+atualizarMenuTema();
+
+init();
+</script>
+</body>
+</html>

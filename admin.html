@@ -1,0 +1,2624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin — TAPPH</title>
+  <script>
+    // Aplica o tema salvo ANTES da página pintar, pra não dar aquele "flash"
+    // de tema claro por um instante antes de trocar pro escuro.
+    (function(){
+      try{
+        if(localStorage.getItem('tapph_theme') === 'dark'){
+          document.documentElement.setAttribute('data-theme','dark');
+        }
+      }catch(e){}
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- SheetJS: geração de arquivos .xlsx no navegador, sem servidor -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --rose:#C9847A;--rose-dark:#A8665D;--blush:#F5EAE7;
+      --cream:#FBF8F6;--charcoal:#2C2420;--muted:#8A7570;
+      --border:#E8D8D4;--white:#fff;
+      --success:#5A8A70;--danger:#B85A50;--info:#3B82C4;--warn:#E5A020;
+      --purple:#8B5CF6;--sidebar:220px;--sidebar-collapsed:60px;
+      /* Texto sobre superfícies coloridas (botões rose, badges de status
+         etc.) — fica branco sempre, nos dois temas, então não vive dentro
+         do bloco [data-theme="dark"] como --white/--charcoal. */
+      --on-color:#fff;
+    }
+
+    /* ── TEMA ESCURO ──────────────────────────────────────────────────────
+     * Troca só o valor das variáveis de superfície/texto — como quase todo
+     * o resto do CSS já é construído em cima delas, o tema se propaga sem
+     * precisar duplicar regras. Duas exceções: a barra lateral e o toast já
+     * são superfícies "sempre escuras" por design (fundo --charcoal, texto
+     * --white) nos dois temas — então "re-fixamos" esses dois valores
+     * especificamente dentro delas, pra não ficarem claras junto.
+     * ────────────────────────────────────────────────────────────────── */
+    [data-theme="dark"]{
+      --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
+      --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+    }
+    [data-theme="dark"] aside,
+    [data-theme="dark"] #toast{
+      --white:#fff;--charcoal:#2C2420;
+    }
+    [data-theme="dark"] .badge-confirm{background:#1E2A38;color:#7FB3E8}
+    [data-theme="dark"] .badge-pending{background:#3A2E14;color:#F0C36B}
+    [data-theme="dark"] .badge-done{background:#1C2E22;color:#7FC49A}
+    [data-theme="dark"] .badge-cancel{background:#331D1B;color:#E08579}
+    [data-theme="dark"] .badge-remark{background:#2A2340;color:#B39DDB}
+    [data-theme="dark"] .btn-del{background:#331D1B}
+    [data-theme="dark"] .btn-view{background:#1E2A38}
+    [data-theme="dark"] .cal-cell.today{background:#3A2B27}
+    [data-theme="dark"] .link-whatsapp{background:#1C2E22}
+    [data-theme="dark"] .modal,
+    [data-theme="dark"] .drawer{box-shadow:0 16px 60px rgba(0,0,0,.5)}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--charcoal);display:flex;min-height:100vh}
+
+    /* ── SIDEBAR ── */
+    aside{
+      width:var(--sidebar);flex-shrink:0;background:var(--charcoal);
+      display:flex;flex-direction:column;min-height:100vh;
+      position:fixed;top:0;left:0;z-index:100;
+      transition:width .25s cubic-bezier(.4,0,.2,1);
+      overflow:hidden;
+    }
+    aside.collapsed{ width:var(--sidebar-collapsed); }
+
+    .sidebar-logo{
+      padding:24px 16px 20px;border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex;align-items:center;gap:10px;min-height:72px;
+      overflow:hidden;white-space:nowrap;
+    }
+    .sidebar-logo .logo-icon{
+      font-size:1.2rem;flex-shrink:0;width:28px;text-align:center;
+    }
+    .sidebar-logo .logo-text{ overflow:hidden;transition:opacity .2s; }
+    aside.collapsed .logo-text{ opacity:0;width:0;pointer-events:none; }
+    .sidebar-logo h1{font-family:'Fraunces',serif;font-size:1.25rem;color:var(--white);letter-spacing:.04em;white-space:nowrap}
+    .sidebar-logo h1 span{color:var(--rose)}
+    .sidebar-logo p{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-top:1px}
+
+    nav{flex:1;padding:12px 8px;overflow-y:auto;overflow-x:hidden}
+    .nav-section{
+      font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+      color:rgba(255,255,255,.3);padding:14px 8px 5px;
+      white-space:nowrap;overflow:hidden;
+      transition:opacity .2s,height .2s;
+    }
+    aside.collapsed .nav-section{ opacity:0;height:0;padding:0;pointer-events:none; }
+
+    .nav-item{
+      display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:8px;
+      color:rgba(255,255,255,.65);font-size:.86rem;font-weight:500;cursor:pointer;
+      transition:background .15s,color .15s;margin-bottom:2px;text-decoration:none;
+      white-space:nowrap;position:relative;overflow:hidden;
+    }
+    .nav-item:hover{background:rgba(255,255,255,.08);color:var(--white)}
+    .nav-item.active{background:var(--rose);color:var(--white)}
+    .nav-item .ico{font-size:1rem;width:28px;text-align:center;flex-shrink:0}
+    .nav-item .nav-label{overflow:hidden;transition:opacity .2s,max-width .25s;max-width:160px}
+    aside.collapsed .nav-item .nav-label{opacity:0;max-width:0;pointer-events:none}
+
+    /* Tooltip quando colapsado */
+    aside.collapsed .nav-item::after{
+      content:attr(data-label);
+      position:absolute;left:calc(var(--sidebar-collapsed) + 8px);
+      background:var(--charcoal);color:var(--white);
+      font-size:.78rem;font-weight:600;
+      padding:5px 10px;border-radius:6px;
+      white-space:nowrap;pointer-events:none;
+      opacity:0;transform:translateX(-4px);transition:.15s;
+      box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:200;
+    }
+    aside.collapsed .nav-item:hover::after{opacity:1;transform:translateX(0)}
+
+    .sidebar-footer{
+      padding:12px 8px;border-top:1px solid rgba(255,255,255,.08);
+      display:flex;flex-direction:column;gap:4px;
+    }
+    .sidebar-footer a{
+      display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:8px;
+      font-size:.78rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;
+      transition:.15s;white-space:nowrap;
+    }
+    .sidebar-footer a:hover{color:var(--white);background:rgba(255,255,255,.06)}
+    .sidebar-footer a .ico{width:28px;text-align:center;flex-shrink:0}
+    .sidebar-footer a .nav-label{overflow:hidden;transition:opacity .2s,max-width .25s;max-width:160px}
+    aside.collapsed .sidebar-footer a .nav-label{opacity:0;max-width:0}
+
+    /* Botão de toggle */
+    .sidebar-toggle{
+      display:flex;align-items:center;justify-content:center;
+      width:100%;padding:10px 0;border:none;
+      background:rgba(255,255,255,.06);
+      border-radius:8px;cursor:pointer;
+      color:rgba(255,255,255,.55);
+      font-size:.85rem;transition:.15s;
+      margin-bottom:4px;
+      letter-spacing:.5px;
+    }
+    .sidebar-toggle:hover{background:rgba(255,255,255,.14);color:var(--white)}
+    /* Quando colapsada, o botão fica centralizado */
+    aside.collapsed .sidebar-toggle{ border-radius:50%;width:38px;height:38px;margin:0 auto 4px; }
+
+    /* ── MAIN ── */
+    main{
+      margin-left:var(--sidebar);flex:1;min-height:100vh;
+      display:flex;flex-direction:column;
+      transition:margin-left .25s cubic-bezier(.4,0,.2,1);
+    }
+    body.sidebar-collapsed main{ margin-left:var(--sidebar-collapsed); }
+
+    /* ── TOPBAR ── */
+    .topbar{
+      background:var(--white);border-bottom:1px solid var(--border);
+      padding:16px 32px;display:flex;align-items:center;justify-content:space-between;
+      position:sticky;top:0;z-index:50
+    }
+    .topbar h2{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:600}
+    .topbar-actions{display:flex;align-items:center;gap:12px}
+    .avatar{width:36px;height:36px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;font-size:.9rem;color:var(--rose-dark);font-weight:700}
+
+    /* ── CONFIGURAÇÕES / TEMA ── */
+    .icon-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;transition:.15s}
+    .icon-btn:hover{background:var(--blush);border-color:var(--rose)}
+    .settings-menu{
+      position:absolute;top:calc(100% + 10px);right:0;background:var(--white);
+      border:1px solid var(--border);border-radius:12px;
+      box-shadow:0 12px 40px rgba(0,0,0,.16);padding:8px;min-width:190px;
+      z-index:400;display:none;
+    }
+    .settings-menu.open{display:block}
+    .settings-menu-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:6px 10px 8px}
+    .settings-opt{
+      display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+      padding:9px 10px;border:none;background:none;border-radius:8px;cursor:pointer;
+      font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:500;color:var(--charcoal);
+      transition:.15s;
+    }
+    .settings-opt:hover{background:var(--cream)}
+    .settings-opt.active{background:var(--blush);color:var(--rose-dark);font-weight:700}
+    .settings-opt .check{margin-left:auto;font-size:.8rem;opacity:0;color:var(--rose)}
+    .settings-opt.active .check{opacity:1}
+
+    /* ── CONTENT ── */
+    .content{padding:28px 32px;flex:1}
+
+    /* ── SECTION ── */
+    .section{display:none}
+    .section.active{display:block}
+
+    /* ── KPI CARDS ── */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+    .kpi{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:20px 22px;position:relative;overflow:hidden}
+    .kpi-clickable{cursor:pointer;transition:.15s}
+    .kpi-clickable:hover{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.06);transform:translateY(-1px)}
+    .kpi-active{border-color:var(--accent);border-width:2px;background:var(--cream)}
+    .kpi::after{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent,var(--rose))}
+    .kpi-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:10px}
+    .kpi-value{font-family:'DM Sans',sans-serif;font-size:1.7rem;font-weight:700;line-height:1;color:var(--charcoal);letter-spacing:-.02em}
+    .kpi-sub{font-size:.72rem;color:var(--muted);margin-top:6px}
+
+    /* ── GRID 2 COL ── */
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px}
+
+    /* ── CARD ── */
+    .card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:22px 24px}
+    .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .card-title{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+    .card-title .dot{width:7px;height:7px;border-radius:50%;background:var(--rose);flex-shrink:0}
+
+    /* ── TABLE ── */
+    .tbl-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:.86rem}
+    tfoot td{border-top:2px solid var(--charcoal);font-weight:700;background:var(--cream)}
+    .kpi-trend{font-size:.72rem;font-weight:700;margin-top:4px;display:flex;align-items:center;gap:3px}
+    .kpi-trend.up{color:var(--success)}
+    .kpi-trend.down{color:var(--danger)}
+    .kpi-trend.flat{color:var(--muted)}
+    thead tr{border-bottom:2px solid var(--border)}
+    th{padding:9px 12px;text-align:left;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+    td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+    tbody tr:hover{background:var(--cream)}
+    tbody tr:last-child td{border-bottom:none}
+
+    /* ── BADGE / STATUS ── */
+    .badge{display:inline-block;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px}
+    .badge-confirm{background:#EBF3FC;color:var(--info)}
+    .badge-pending{background:#FEF3E2;color:var(--warn)}
+    .badge-done{background:#EBF5EE;color:var(--success)}
+    .badge-cancel{background:#FAEAEA;color:var(--danger)}
+    .badge-remark{background:#F3EFFE;color:var(--purple)}
+
+    /* ── BUTTONS ── */
+    .btn{padding:9px 18px;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .15s}
+    .btn-rose{background:var(--rose);color:var(--on-color)}
+    .btn-rose:hover{background:var(--rose-dark)}
+    .btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--muted)}
+    .btn-ghost:hover{border-color:var(--muted);color:var(--charcoal)}    .btn-sm{padding:5px 12px;font-size:.76rem;border-radius:6px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;transition:all .15s}
+    .btn-edit{background:var(--blush);color:var(--rose-dark)}
+    .btn-edit:hover{background:var(--rose);color:var(--on-color)}
+    .btn-del{background:#FAEAEA;color:var(--danger);margin-left:4px}
+    .btn-del:hover{background:var(--danger);color:var(--on-color)}
+    .btn-view{background:#EBF3FC;color:var(--info);margin-left:4px}
+    .link-whatsapp{background:#E9F7EF;color:var(--success);text-decoration:none;white-space:nowrap;padding:5px 12px;border-radius:6px;font-size:.76rem;font-weight:600;font-family:'DM Sans',sans-serif}
+    .btn-view:hover{background:var(--info);color:var(--on-color)}
+
+    /* ── AGENDA MENSAL ── */
+    .agenda-wrap{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+    .agenda-cal{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .agenda-header{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--border)}
+    .agenda-header h3{font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;flex:1;margin:0;color:var(--charcoal)}
+    .cal-nav{background:none;border:1.5px solid var(--border);border-radius:7px;padding:6px 14px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--charcoal);transition:.15s}
+    .cal-nav:hover{background:var(--blush);border-color:var(--rose)}
+    /* Grade de dias da semana */
+    .cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);background:var(--cream);border-bottom:1px solid var(--border)}
+    .cal-weekday{padding:8px 0;text-align:center;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+    /* Grade de semanas */
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+    .cal-cell{
+      min-height:88px;padding:6px 8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);
+      cursor:pointer;transition:background .12s;position:relative;
+    }
+    .cal-cell:nth-child(7n){border-right:none}
+    .cal-cell:hover{background:var(--blush)}
+    .cal-cell.today{background:#FEF0EE}
+    .cal-cell.today .cal-num{
+      background:var(--rose);color:#fff;border-radius:50%;
+      width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+      font-size:.82rem;font-weight:700;
+    }
+    .cal-cell.selected{background:var(--blush);outline:2px solid var(--rose);outline-offset:-2px}
+    .cal-cell.other-month .cal-num{color:var(--border)}
+    .cal-cell.other-month .cal-event{opacity:.4}
+    .cal-num{font-size:.82rem;font-weight:700;color:var(--charcoal);margin-bottom:4px;line-height:1}
+    .cal-event{
+      font-size:.72rem;font-weight:600;padding:2px 6px;border-radius:4px;
+      margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      cursor:pointer;display:block;line-height:1.5;
+    }
+    .cal-more{font-size:.68rem;color:var(--rose-dark);font-weight:600;margin-top:2px}
+    /* Painel lateral do dia */
+    .agenda-panel{background:var(--white);border:1px solid var(--border);border-radius:12px;position:sticky;top:24px}
+    .agenda-panel-head{padding:16px 18px 14px;border-bottom:1px solid var(--border)}
+    .agenda-panel-head h4{font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;margin:0 0 2px;color:var(--charcoal)}
+    .agenda-panel-head p{font-size:.76rem;color:var(--muted);margin:0}
+    .agenda-panel-body{padding:12px 14px;max-height:520px;overflow-y:auto}
+    .agenda-ev-row{
+      display:flex;gap:12px;padding:10px 0;
+      border-bottom:1px solid var(--border);
+    }
+    .agenda-ev-row:last-child{border-bottom:none}
+    .agenda-ev-time{
+      font-size:.78rem;font-weight:700;color:var(--charcoal);
+      width:42px;flex-shrink:0;padding-top:1px;
+    }
+    .agenda-ev-bar{width:3px;border-radius:3px;flex-shrink:0;align-self:stretch;min-height:40px}
+    .agenda-ev-info{flex:1;min-width:0}
+    .agenda-ev-cliente{font-size:.86rem;font-weight:700;color:var(--charcoal);margin-bottom:2px}
+    .agenda-ev-svc{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+    .agenda-ev-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .agenda-ev-valor{font-size:.74rem;font-weight:700;color:var(--rose-dark)}
+    .agenda-panel-empty{text-align:center;padding:32px 16px;color:var(--muted);font-size:.84rem}
+    @media(max-width:1100px){.agenda-wrap{grid-template-columns:1fr}}
+
+    /* ── FILTER BAR ── */
+    .filter-bar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+    .filter-bar input,.filter-bar select{
+      padding:8px 13px;border:1.5px solid var(--border);border-radius:8px;
+      font-family:'DM Sans',sans-serif;font-size:.84rem;background:var(--white);outline:none;
+      transition:border-color .2s;color:var(--charcoal)
+    }
+    .filter-bar input:focus,.filter-bar select:focus{border-color:var(--rose)}
+
+    /* ── FORM INLINE ── */
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .form-field{display:flex;flex-direction:column;gap:5px}
+    .form-field label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+    .form-field input,.form-field select,.form-field textarea{
+      padding:9px 13px;border:1.5px solid var(--border);border-radius:8px;
+      font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--charcoal);
+      background:var(--cream);outline:none;transition:border-color .2s
+    }
+    .form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--rose);background:var(--white)}
+
+    /* ── MODAL ── */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(44,36,32,.5);z-index:200;align-items:center;justify-content:center}
+    .overlay.open{display:flex}
+    .modal{background:var(--white);border-radius:14px;padding:30px 32px;max-width:560px;width:94%;max-height:88vh;overflow-y:auto;box-shadow:0 16px 60px rgba(0,0,0,.22)}
+    .modal h2{font-family:'Fraunces',serif;font-size:1.3rem;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .modal-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+
+    /* ── FINANCEIRO ── */
+    .fin-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+    .chart-bar-wrap{height:180px;display:flex;align-items:flex-end;gap:6px;padding-top:12px}
+    .chart-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+    .chart-bar{width:100%;background:var(--rose);border-radius:4px 4px 0 0;transition:height .4s;min-height:4px}
+    .chart-bar-label{font-size:.62rem;color:var(--muted);text-align:center}
+    .chart-bar-val{font-size:.62rem;color:var(--charcoal);font-weight:600}
+
+    /* ── CRM ── */
+    .client-card{background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start;cursor:pointer;transition:.15s}
+    .client-card:hover{border-color:var(--rose);background:var(--blush)}
+    .client-avatar{width:42px;height:42px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;color:var(--rose-dark);flex-shrink:0}
+    .client-avatar.st-inativo{background:#FEF3E2;color:#B8860B}
+    .client-avatar.st-bloqueado{background:#E8E5E2;color:var(--muted)}
+    [data-theme="dark"] .client-avatar.st-inativo{background:#3A2E14;color:#F0C36B}
+    [data-theme="dark"] .client-avatar.st-bloqueado{background:#3A3530;color:#B3A29B}
+    .client-stat-warn{color:var(--warn)!important}
+    .client-stat-warn .ico-warn{margin-right:2px}
+    .client-info{flex:1;min-width:0}
+    .client-name{font-weight:600;font-size:.95rem;margin-bottom:3px}
+    .client-meta{font-size:.76rem;color:var(--muted)}
+    .client-stats{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
+    .client-stat{font-size:.72rem;color:var(--muted)}
+    .client-stat strong{color:var(--charcoal)}
+    .client-blocked{opacity:.5}
+    .client-blocked .client-name::after{content:' 🚫';font-size:.8rem}
+    .client-card-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+
+    /* ── DRAWER CRM ── */
+    .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(44,36,32,.4);z-index:300;transition:.2s}
+    .drawer-overlay.open{display:block}
+    .drawer{position:fixed;top:0;right:-480px;width:460px;max-width:95vw;height:100vh;background:var(--white);z-index:301;display:flex;flex-direction:column;box-shadow:-8px 0 40px rgba(0,0,0,.18);transition:right .3s cubic-bezier(.4,0,.2,1)}
+    .drawer.open{right:0}
+    .drawer-head{padding:22px 24px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0}
+    .drawer-avatar{width:52px;height:52px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:var(--rose-dark);flex-shrink:0}
+    .drawer-avatar.st-inativo{background:#FEF3E2;color:#B8860B}
+    .drawer-avatar.st-bloqueado{background:#E8E5E2;color:var(--muted)}
+    [data-theme="dark"] .drawer-avatar.st-inativo{background:#3A2E14;color:#F0C36B}
+    [data-theme="dark"] .drawer-avatar.st-bloqueado{background:#3A3530;color:#B3A29B}
+    .drawer-head-info{flex:1;min-width:0}
+    .drawer-head-info h3{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:600;margin-bottom:2px}
+    .drawer-head-info p{font-size:.78rem;color:var(--muted)}
+    .drawer-close{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted);padding:4px;border-radius:6px;flex-shrink:0}
+    .drawer-close:hover{background:var(--cream);color:var(--charcoal)}
+    .drawer-body{flex:1;overflow-y:auto;padding:20px 24px}
+    .drawer-foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;flex-shrink:0;flex-wrap:wrap}
+
+    .drawer-section{margin-bottom:22px}
+    .drawer-section-title{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+    .drawer-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+    .drawer-stat{background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+    .drawer-stat .lbl{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+    .drawer-stat .val{font-family:'DM Sans',sans-serif;font-size:1.15rem;font-weight:700;letter-spacing:-.01em;color:var(--charcoal)}
+
+    .hist-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.84rem}
+    .hist-row:last-child{border-bottom:none}
+    .hist-date{font-size:.76rem;color:var(--muted);white-space:nowrap;width:90px;flex-shrink:0;padding-top:1px}
+    .hist-info{flex:1;min-width:0}
+    .hist-svc{font-weight:600;margin-bottom:2px}
+    .hist-meta{font-size:.74rem;color:var(--muted)}
+
+    .form-edit-cliente{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .form-edit-cliente .form-field{grid-column:auto}
+    .form-edit-cliente .form-field.full{grid-column:1/-1}
+
+    /* ── TOAST ── */
+    #toast{position:fixed;bottom:24px;right:24px;background:var(--charcoal);color:var(--white);padding:11px 18px;border-radius:8px;font-size:.84rem;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;z-index:9999;border-left:4px solid var(--rose)}
+    #toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+
+    /* ── COLAB CHIPS ── */
+    .colab-chip{display:inline-flex;align-items:center;gap:5px;background:var(--blush);color:var(--rose-dark);font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:20px;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:.15s}
+    .colab-chip:hover{background:var(--rose);color:var(--on-color)}
+
+    /* ── CARDS DE COLABORADOR ── */
+    .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+    .colab-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:18px;transition:.15s}
+    .colab-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.06);border-color:var(--rose)}
+    .colab-card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+    .colab-card-avatar{width:44px;height:44px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-weight:700;color:var(--rose-dark);flex-shrink:0}
+    .colab-card-name{font-weight:700;font-size:.98rem}
+    .colab-card-meta{font-size:.76rem;color:var(--muted);margin-top:2px;line-height:1.5}
+    .colab-card-stats{display:flex;gap:16px;margin-bottom:14px;padding:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .colab-card-stat{flex:1}
+    .colab-card-stat .lbl{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:2px}
+    .colab-card-stat .val{font-size:.88rem;font-weight:700}
+    .colab-card-actions{display:flex;gap:8px;margin-top:14px}
+    .colab-card-actions .btn-sm{flex:1;text-align:center}
+
+    /* ── MODAL SERVIÇOS DO COLABORADOR (visualização rápida) ── */
+    .svc-view-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:.86rem}
+    .svc-view-row:last-child{border-bottom:none}
+    .svc-view-price{font-weight:700;color:var(--rose-dark)}
+
+    /* ── PROGRESS ── */
+    .progress-bar{height:6px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px}
+    .progress-fill{height:100%;border-radius:4px;background:var(--rose)}
+
+    /* ── VIEW TOGGLE ── */
+    .view-toggle{display:flex;gap:2px;background:var(--cream);border:1.5px solid var(--border);border-radius:8px;padding:3px}
+    .view-btn{background:none;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;color:var(--muted);font-size:1rem;line-height:1;transition:.15s;display:flex;align-items:center;justify-content:center}
+    .view-btn:hover{background:var(--white);color:var(--charcoal)}
+    .view-btn.active{background:var(--white);color:var(--rose-dark);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+    /* ── KANBAN ── */
+    .kanban-wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;align-items:start;overflow-x:auto;padding-bottom:8px}
+    .kanban-col{
+      background:var(--white);
+      border:1px solid var(--border);
+      border-left-width:4px;
+      border-radius:10px;
+      min-height:220px;
+      display:flex;flex-direction:column;
+    }
+    .kanban-col-head{
+      padding:14px 16px 12px;
+      display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;
+    }
+    .kanban-col-title{
+      font-size:.9rem;font-weight:600;color:var(--charcoal);letter-spacing:0;text-transform:none;
+    }
+    .kanban-count{
+      font-size:.72rem;font-weight:700;
+      padding:2px 8px;border-radius:20px;
+      background:var(--cream);color:var(--muted);
+      border:1px solid var(--border);
+    }
+    .kanban-cards{padding:0 10px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+    .kanban-card{
+      background:var(--cream);
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:12px 13px;
+      cursor:grab;
+      transition:box-shadow .15s, transform .12s;
+    }
+    .kanban-card:hover{
+      background:var(--white);
+      box-shadow:0 4px 14px rgba(0,0,0,.1);
+      transform:translateY(-2px);
+    }
+    .kanban-card.dragging{opacity:.4;cursor:grabbing;transform:scale(.96)}
+    .kanban-col.drag-over{background:var(--blush)!important}
+    .kanban-card .kc-cliente{
+      font-weight:700;font-size:.87rem;
+      color:var(--charcoal);margin-bottom:4px;
+    }
+    .kanban-card .kc-svc{
+      font-size:.76rem;color:var(--muted);margin-bottom:9px;
+      line-height:1.4;
+    }
+    .kanban-card .kc-foot{
+      display:flex;align-items:center;justify-content:space-between;gap:6px;
+      padding-top:8px;border-top:1px solid var(--border);
+    }
+    .kanban-card .kc-hora{font-size:.71rem;color:var(--muted)}
+    .kanban-card .kc-valor{
+      font-size:.8rem;font-weight:700;
+      padding:2px 8px;border-radius:20px;
+      background:var(--white);border:1px solid var(--border);
+      color:var(--charcoal);
+    }
+    /* Select de status em cada card — funciona por toque, complementa o
+       drag-and-drop (que não existe em telas touch). Altura generosa pra
+       ser fácil de tocar no celular. */
+    .kc-status-select{
+      width:100%;margin-top:8px;padding:8px 10px;
+      border:1.5px solid var(--border);border-radius:8px;
+      background:var(--cream);color:var(--charcoal);
+      font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;
+      cursor:pointer;
+    }
+    .kc-status-select:focus{border-color:var(--rose);outline:none}
+    .kanban-empty{
+      text-align:center;padding:28px 10px;
+      color:var(--muted);font-size:.78rem;
+      border:1.5px dashed var(--border);
+      border-radius:8px;margin:0 10px 10px;
+    }
+
+    @media(max-width:900px){
+      aside{ width:var(--sidebar-collapsed) }
+      aside .logo-text,aside .nav-label,aside .nav-section{ opacity:0;max-width:0;height:0;padding:0;pointer-events:none }
+      main{ margin-left:var(--sidebar-collapsed) }
+      .kpi-grid{grid-template-columns:1fr 1fr}
+      .grid2,.grid3{grid-template-columns:1fr}
+      .agenda-wrap{grid-template-columns:1fr}
+      .fin-kpi{grid-template-columns:1fr 1fr}
+    }
+    /* ── TELAS PEQUENAS DE VERDADE (celular) ──────────────────────────────
+     * O breakpoint de 900px acima resolve tablet; a partir daqui é ajuste
+     * pra caber num telefone sem cortar botão nem espremer tabela/calendário
+     * a ponto de ficar ilegível. */
+    @media(max-width:640px){
+      /* iOS dá zoom automático em qualquer input com fonte menor que 16px —
+         isso obriga o usuário a dar pinça pra voltar o zoom toda vez que
+         toca num campo. Forçando 16px só aqui, sem mudar a densidade visual
+         no desktop. */
+      input,select,textarea{font-size:16px!important}
+      /* Botões pequenos (Editar/Excluir/×) são fáceis de errar no dedo —
+         aumenta a área de toque sem mudar a densidade no desktop. */
+      .btn-sm{padding:9px 14px;min-height:36px}
+      .icon-btn{width:40px;height:40px}
+      .topbar{padding:12px 16px;flex-wrap:wrap;gap:8px;row-gap:10px}
+      .topbar h2{font-size:1.1rem;flex:1 1 100%;order:1}
+      .topbar-actions{order:2;flex:1 1 100%;justify-content:flex-end}
+      .topbar-actions .btn-rose{padding:9px 14px;font-size:.78rem}
+      .content{padding:16px}
+      .kpi-grid,.fin-kpi{grid-template-columns:1fr!important}
+      .drawer-stat-grid{grid-template-columns:1fr}
+      .cards-grid{grid-template-columns:1fr}
+      .filter-bar{flex-direction:column;align-items:stretch}
+      .filter-bar>*{width:100%}
+      /* Calendário mensal: 7 colunas continuam, mas mais compactas — os
+         chips de evento já truncam com "..." então não quebram layout,
+         só ficam menores. */
+      .cal-cell{min-height:58px;padding:4px 5px}
+      .cal-num{font-size:.7rem;margin-bottom:2px}
+      .cal-event{font-size:.6rem;padding:1px 4px;margin-bottom:1px}
+      .cal-weekday{font-size:.58rem;padding:6px 0}
+      .cal-more{font-size:.6rem}
+      /* Kanban: 5 colunas não cabem de jeito nenhum lado a lado num
+         celular — em vez de espremer até ficar ilegível, vira scroll
+         horizontal com cada coluna numa largura utilizável. */
+      .kanban-wrap{grid-template-columns:repeat(5,240px);overflow-x:auto}
+      .colab-card-stats{flex-wrap:wrap;row-gap:8px}
+      .modal{padding:22px 18px;width:92%}
+      .drawer{width:100vw;right:-100vw}
+      table{font-size:.78rem}
+      .form-edit-cliente,.form-grid,.modal-det-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ──────────────────────────────────────── -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">✂️</span>
+    <div class="logo-text">
+      <h1><span>TAPPH</span></h1>
+      <p>Admin</p>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-section">Principal</div>
+    <a class="nav-item active" data-label="Dashboard" onclick="show('dashboard')">
+      <span class="ico">📊</span><span class="nav-label">Dashboard</span>
+    </a>
+    <a class="nav-item" data-label="Agenda" onclick="show('agenda')">
+      <span class="ico">📅</span><span class="nav-label">Agenda</span>
+    </a>
+    <a class="nav-item" data-label="Agendamentos" onclick="show('agendamentos')">
+      <span class="ico">📋</span><span class="nav-label">Agendamentos</span>
+    </a>
+    <div class="nav-section">Gestão</div>
+    <a class="nav-item" data-label="Colaboradores" onclick="show('colaboradores')">
+      <span class="ico">👥</span><span class="nav-label">Colaboradores</span>
+    </a>
+    <a class="nav-item" data-label="Clientes (CRM)" onclick="show('crm')">
+      <span class="ico">🧑‍🤝‍🧑</span><span class="nav-label">Clientes (CRM)</span>
+    </a>
+    <a class="nav-item" data-label="Financeiro" onclick="show('financeiro')">
+      <span class="ico">💰</span><span class="nav-label">Financeiro</span>
+    </a>
+    <div class="nav-section">Sistema</div>
+    <a class="nav-item" data-label="Portal Cliente" href="agendamento.html" target="_blank">
+      <span class="ico">🔗</span><span class="nav-label">Portal Cliente</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="sidebar-toggle" onclick="toggleSidebar()" id="sidebar-toggle-btn" title="Expandir/Recolher menu">
+      ◀
+    </button>
+    <a onclick="logout()" data-label="Sair">
+      <span class="ico">🚪</span><span class="nav-label">Sair</span>
+    </a>
+  </div>
+</aside>
+
+<!-- ── MAIN ──────────────────────────────────────────── -->
+<main>
+  <div class="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <div class="topbar-actions">
+      <button class="btn btn-rose" onclick="openNovoAg()">+ Novo Agendamento</button>
+      <div style="position:relative">
+        <button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
+        <div class="settings-menu" id="settingsMenu">
+          <div class="settings-menu-title">Tema</div>
+          <button class="settings-opt" id="opt-light" onclick="setTema('light')">
+            <span>☀️</span><span>Claro</span><span class="check">✓</span>
+          </button>
+          <button class="settings-opt" id="opt-dark" onclick="setTema('dark')">
+            <span>🌙</span><span>Escuro</span><span class="check">✓</span>
+          </button>
+        </div>
+      </div>
+      <div class="avatar">A</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════════ DASHBOARD ══════════════ -->
+    <div class="section active" id="sec-dashboard">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="kpi-grid" id="kpi-grid-2" style="margin-bottom:20px"></div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-head">
+          <div class="card-title"><span class="dot"></span>Receita</div>
+          <div class="view-toggle">
+            <button class="view-btn active" id="chart-btn-7" style="font-size:.74rem;font-weight:600;padding:6px 12px" onclick="setChartDias(7)">7 dias</button>
+            <button class="view-btn" id="chart-btn-30" style="font-size:.74rem;font-weight:600;padding:6px 12px" onclick="setChartDias(30)">30 dias</button>
+          </div>
+        </div>
+        <div id="dash-chart"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot"></span>Agendamentos de Hoje</div>
+          </div>
+          <div id="dash-hoje"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot"></span>Próximos Agendamentos</div>
+          </div>
+          <div id="dash-proximos"></div>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="dot"></span>Top Colaboradores</div></div>
+          <div id="dash-top-colab"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="dot"></span>Serviços Mais Pedidos</div></div>
+          <div id="dash-top-svc"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="dot"></span>Formas de Pagamento</div></div>
+          <div id="dash-pagamentos"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-head">
+          <div class="card-title"><span class="dot"></span>Clientes em Risco</div>
+          <span style="font-size:.72rem;color:var(--muted)">sem retorno há 45+ dias, por valor gasto</span>
+        </div>
+        <div id="dash-em-risco"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════ AGENDA ══════════════ -->
+    <div class="section" id="sec-agenda">
+      <div class="agenda-wrap">
+        <!-- Calendário mensal -->
+        <div class="agenda-cal">
+          <div class="agenda-header">
+            <button class="cal-nav" onclick="moveMonth(-1)">← Anterior</button>
+            <h3 id="month-label"></h3>
+            <button class="cal-nav" onclick="moveMonth(1)">Próximo →</button>
+            <button class="cal-nav" onclick="calMonth=new Date();calMonth.setDate(1);renderAgenda()">Hoje</button>
+          </div>
+          <div class="cal-weekdays">
+            <div class="cal-weekday">Dom</div><div class="cal-weekday">Seg</div>
+            <div class="cal-weekday">Ter</div><div class="cal-weekday">Qua</div>
+            <div class="cal-weekday">Qui</div><div class="cal-weekday">Sex</div>
+            <div class="cal-weekday">Sáb</div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+        <!-- Painel lateral do dia selecionado -->
+        <div class="agenda-panel">
+          <div class="agenda-panel-head">
+            <h4 id="panel-title">Selecione um dia</h4>
+            <p id="panel-sub">Clique em qualquer dia para ver os agendamentos</p>
+          </div>
+          <div class="agenda-panel-body" id="panel-body">
+            <div class="agenda-panel-empty">📅<br>Clique em um dia no calendário para ver os agendamentos.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ AGENDAMENTOS ══════════════ -->
+    <div class="section" id="sec-agendamentos">
+      <div class="filter-bar">
+        <input type="text" id="f-busca" placeholder="🔍 Buscar cliente ou serviço…" oninput="renderAgendamentos()"/>
+        <select id="f-status" onchange="renderAgendamentos()">
+          <option value="">Todos os status</option>
+          <option value="confirmado">Confirmado</option>
+          <option value="pendente">Pendente</option>
+          <option value="concluido">Concluído</option>
+          <option value="cancelado">Cancelado</option>
+          <option value="remarcado">Remarcado</option>
+        </select>
+        <select id="f-colab" onchange="renderAgendamentos()">
+          <option value="">Todos os colaboradores</option>
+        </select>
+        <input type="date" id="f-data" onchange="renderAgendamentos()"/>
+        <button class="btn btn-ghost" onclick="limparFiltros()">Limpar</button>
+        <div class="view-toggle">
+          <button class="view-btn" id="ag-btn-lista" onclick="setViewAg('lista')" title="Visualização em lista">☰</button>
+          <button class="view-btn active" id="ag-btn-kanban" onclick="setViewAg('kanban')" title="Visualização Kanban">⊞</button>
+        </div>
+      </div>
+      <div id="ag-lista-wrap" style="display:none">
+        <div class="card">
+          <div id="ag-cards-wrap"></div>
+        </div>
+      </div>
+      <div id="ag-kanban-wrap">
+        <div class="kanban-wrap" id="ag-kanban-cols"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════ COLABORADORES ══════════════ -->
+    <div class="section" id="sec-colaboradores">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+        <a href="colaboradores.html" target="_blank"
+           style="font-size:.82rem;color:var(--muted);text-decoration:none;display:flex;align-items:center;gap:6px;border:1.5px solid var(--border);padding:7px 14px;border-radius:8px;transition:.15s"
+           onmouseover="this.style.borderColor='var(--muted)'" onmouseout="this.style.borderColor='var(--border)'">
+          ✏️ Gerenciar serviços e valores
+        </a>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+          <div class="view-toggle">
+            <button class="view-btn" id="colab-btn-tabela" onclick="setViewColab('tabela')" title="Visualização em tabela">☰</button>
+            <button class="view-btn active" id="colab-btn-cards" onclick="setViewColab('cards')" title="Visualização em cards">⊞</button>
+          </div>
+          <button class="btn btn-rose" onclick="openColabModal()">+ Novo Colaborador</button>
+        </div>
+      </div>
+      <div id="colab-tabela-wrap" style="display:none">
+        <div class="card">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th>Nome</th><th>Contato</th><th>Admissão</th><th>Comissão</th><th>Serviços</th><th></th>
+              </tr></thead>
+              <tbody id="tb-colabs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div id="colab-cards-wrap">
+        <div class="cards-grid" id="colab-cards"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════ CRM ══════════════ -->
+    <div class="section" id="sec-crm">
+      <div class="kpi-grid" id="crm-kpi-grid" style="margin-bottom:20px"></div>
+
+      <div class="filter-bar">
+        <input type="text" id="crm-busca" placeholder="🔍 Nome, telefone ou e-mail…" oninput="renderCRM()" style="flex:1.6;min-width:200px"/>
+        <select id="crm-status" onchange="renderCRM()">
+          <option value="">Todos os status</option>
+          <option value="ativo">🟢 Ativos</option>
+          <option value="inativo">🟡 Inativos</option>
+          <option value="bloqueado">🔴 Bloqueados</option>
+        </select>
+        <input type="date" id="crm-data-de" onchange="renderCRM()" title="Última visita — a partir de"/>
+        <span style="font-size:.78rem;color:var(--muted)">até</span>
+        <input type="date" id="crm-data-ate" onchange="renderCRM()" title="Última visita — até"/>
+        <select id="crm-ordenar" onchange="renderCRM()">
+          <option value="nome">Ordenar: Nome (A-Z)</option>
+          <option value="recente">Ordenar: Visita mais recente</option>
+          <option value="sumido">Ordenar: Mais tempo sem voltar</option>
+          <option value="gasto">Ordenar: Maior gasto</option>
+          <option value="visitas">Ordenar: Mais visitas</option>
+        </select>
+        <button class="btn btn-ghost" onclick="limparFiltrosCRM()">Limpar</button>
+        <button class="btn btn-ghost" onclick="exportarClientesCRM()" title="Exporta a lista de clientes filtrada/ordenada como está na tela">📊 Exportar</button>
+      </div>
+
+      <p id="crm-contagem" style="font-size:.8rem;color:var(--muted);margin-bottom:12px"></p>
+      <div id="crm-list"></div>
+    </div>
+
+    <!-- ══════════════ FINANCEIRO ══════════════ -->
+    <div class="section" id="sec-financeiro">
+      <div class="filter-bar">
+        <select id="fin-mes" onchange="renderFinanceiro()"></select>
+        <select id="fin-colab-f" onchange="renderFinanceiro()">
+          <option value="">Todos os colaboradores</option>
+        </select>
+        <div style="flex:1"></div>
+        <button class="btn btn-ghost" onclick="exportarExcel(false)" title="Exportar apenas o período/colaborador filtrado">
+          📊 Exportar filtrado
+        </button>
+        <button class="btn btn-rose" onclick="exportarExcel(true)" title="Exportar todos os agendamentos sem filtro">
+          📥 Exportar tudo
+        </button>
+      </div>
+      <div class="fin-kpi" id="fin-kpi"></div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-head"><div class="card-title"><span class="dot"></span>Receita por Dia (mês atual)</div></div>
+        <div class="chart-bar-wrap" id="chart-dias"></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="dot"></span>Status dos Agendamentos</div></div>
+          <div id="fin-status-list" style="padding-top:8px"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="dot"></span>Formas de Pagamento</div></div>
+          <div id="fin-pagamentos" style="padding-top:8px"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-head"><div class="card-title"><span class="dot"></span>Repasses por Colaborador</div></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Colaborador</th><th>Atendimentos</th><th>Receita Gerada</th><th>Comissão %</th><th>Repasse</th><th>Lucro Salão</th>
+            </tr></thead>
+            <tbody id="tb-repasses"></tbody>
+            <tfoot id="tf-repasses"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ── MODAL AGENDAMENTO ── -->
+<div class="overlay" id="modal-ag">
+  <div class="modal">
+    <h2 id="modal-ag-title">Novo Agendamento</h2>
+    <div class="form-grid">
+      <div class="form-field"><label>Cliente *</label><input id="ag-cliente" placeholder="Nome do cliente"/></div>
+      <div class="form-field"><label>WhatsApp</label><input id="ag-wpp" placeholder="(11) 9 9999-9999"/></div>
+      <div class="form-field"><label>E-mail</label><input id="ag-email" placeholder="cliente@email.com"/></div>
+      <div class="form-field"><label>Profissional *</label>
+        <select id="ag-colab"><option value="">Selecione…</option></select></div>
+      <div class="form-field"><label>Serviço *</label>
+        <select id="ag-svc"><option value="">Selecione o profissional…</option></select></div>
+      <div class="form-field"><label>Valor (R$)</label><input id="ag-valor" type="number" placeholder="0,00"/></div>
+      <div class="form-field"><label>Data *</label><input id="ag-data" type="date"/></div>
+      <div class="form-field"><label>Horário *</label>
+        <select id="ag-hora">
+          <option value="">Selecione…</option>
+          <option>08:00</option><option>08:30</option><option>09:00</option><option>09:30</option>
+          <option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option>
+          <option>12:00</option><option>12:30</option><option>13:00</option><option>13:30</option>
+          <option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option>
+          <option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option>
+          <option>18:00</option><option>18:30</option><option>19:00</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Pagamento</label>
+        <select id="ag-pag">
+          <option value="pix">PIX</option>
+          <option value="credito">Crédito</option>
+          <option value="debito">Débito</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Status</label>
+        <select id="ag-status">
+          <option value="pendente">Pendente</option>
+          <option value="confirmado">Confirmado</option>
+          <option value="concluido">Concluído</option>
+          <option value="cancelado">Cancelado</option>
+          <option value="remarcado">Remarcado</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field" style="margin-top:12px">
+      <label>Observações</label>
+      <textarea id="ag-obs" rows="2" placeholder="Observações opcionais…" style="resize:vertical"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-ag')">Cancelar</button>
+      <button class="btn btn-rose" onclick="salvarAgModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL COLABORADOR ── -->
+<div class="overlay" id="modal-colab">
+  <div class="modal">
+    <h2 id="modal-colab-title">Novo Colaborador</h2>
+    <p style="font-size:.8rem;color:var(--muted);margin:-10px 0 18px">Cadastro rápido com dados básicos. Para definir serviços e valores, use o <strong>Cadastro Completo</strong>.</p>
+    <div class="form-grid">
+      <div class="form-field"><label>Nome *</label><input id="cl-nome" placeholder="Nome completo"/></div>
+      <div class="form-field"><label>E-mail</label><input id="cl-email" type="email" placeholder="email@taph.com"/></div>
+      <div class="form-field"><label>WhatsApp</label><input id="cl-wpp" placeholder="(11) 9 9999-9999"/></div>
+      <div class="form-field"><label>Admissão</label><input id="cl-adm" type="date"/></div>
+      <div class="form-field"><label>Comissão (%)</label><input id="cl-comissao" type="number" min="0" max="100" placeholder="Ex: 40"/></div>
+    </div>
+    <div style="background:var(--blush);border-radius:8px;padding:12px 16px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <span style="font-size:.82rem;color:var(--muted)">Para definir especialidades e preços por serviço:</span>
+      <a id="link-cadastro-completo" href="colaboradores.html" target="_blank"
+         style="font-size:.82rem;font-weight:700;color:var(--rose-dark);text-decoration:none;white-space:nowrap">
+        ✏️ Cadastro Completo →
+      </a>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-colab')">Cancelar</button>
+      <button class="btn btn-rose" onclick="salvarColabModal()">Salvar básico</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL SERVIÇOS DO COLABORADOR (visualização rápida) ── -->
+<div class="overlay" id="modal-colab-svcs">
+  <div class="modal">
+    <h2 id="mcs-title">Serviços</h2>
+    <p id="mcs-sub" style="font-size:.8rem;color:var(--muted);margin:-10px 0 16px"></p>
+    <div id="mcs-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-colab-svcs')">Fechar</button>
+      <a id="mcs-editar-link" href="colaboradores.html" target="_blank" class="btn btn-rose" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">✏️ Editar serviços</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL DETALHE AG ── -->
+<div class="overlay" id="modal-det">
+  <div class="modal">
+    <h2>Detalhe do Agendamento</h2>
+    <div id="modal-det-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-det')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DRAWER CRM ── -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="fecharDrawerCRM()"></div>
+<div class="drawer" id="drawer-crm">
+  <div class="drawer-head">
+    <div class="drawer-avatar" id="drw-avatar"></div>
+    <div class="drawer-head-info">
+      <h3 id="drw-nome"></h3>
+      <p id="drw-meta"></p>
+    </div>
+    <button class="drawer-close" onclick="fecharDrawerCRM()">✕</button>
+  </div>
+  <div class="drawer-body">
+
+    <!-- Stats rápidos -->
+    <div class="drawer-stat-grid" id="drw-stats"></div>
+
+    <!-- Editar dados do cliente -->
+    <div class="drawer-section">
+      <div class="drawer-section-title">Dados do contato</div>
+      <div class="form-edit-cliente">
+        <div class="form-field full"><label>Nome</label><input id="drw-edit-nome" placeholder="Nome completo"/></div>
+        <div class="form-field"><label>WhatsApp</label><input id="drw-edit-wpp" placeholder="(11) 9 9999-9999"/></div>
+        <div class="form-field"><label>E-mail</label><input id="drw-edit-email" placeholder="email@cliente.com"/></div>
+      </div>
+      <div style="margin-top:10px">
+        <button class="btn btn-rose" style="padding:8px 18px;font-size:.82rem" onclick="salvarEdicaoCliente()">Salvar alterações</button>
+      </div>
+    </div>
+
+    <!-- Observações internas -->
+    <div class="drawer-section">
+      <div class="drawer-section-title">Observações</div>
+      <div class="form-field full">
+        <label>Anotações sobre o cliente</label>
+        <textarea id="drw-obs" rows="4" placeholder="Preferências, alergias, combinados, histórico de conversas…" style="resize:vertical;min-height:80px"></textarea>
+      </div>
+      <div style="margin-top:10px">
+        <button class="btn btn-rose" style="padding:8px 18px;font-size:.82rem" onclick="salvarObservacaoCliente()">Salvar observação</button>
+      </div>
+    </div>
+
+    <!-- Histórico de agendamentos -->
+    <div class="drawer-section">
+      <div class="drawer-section-title">Histórico de agendamentos</div>
+      <div id="drw-historico"></div>
+    </div>
+
+  </div>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" style="flex:1;font-size:.82rem" onclick="toggleBloquearCliente()" id="btn-bloquear">🚫 Bloquear cliente</button>
+    <button class="btn btn-del" style="flex:1;font-size:.82rem;border:none;border-radius:8px;font-family:inherit;font-weight:600;cursor:pointer" onclick="excluirClienteCRM()">🗑️ Excluir</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="shared.js"></script>
+<script>
+// ── PROTEÇÃO DE ROTA ─────────────────────────────────────────────────────────
+// Verifica se existe uma sessão ativa (criada pelo login.html via DB.set).
+// Se não houver, redireciona imediatamente para login.html e interrompe a
+// execução do restante do script (evita renderizar o dashboard à toa antes
+// da troca de página, e evita qualquer chamada às funções de render com
+// dados que não deveriam ser exibidos sem autenticação).
+const SESSAO_ATIVA = DB.get('tapph_session');
+if(!SESSAO_ATIVA){
+  window.location.href = 'login.html';
+  throw new Error('Sessão não encontrada — redirecionando para login.html');
+}
+if(SESSAO_ATIVA.role !== 'admin'){
+  // Sessão válida, mas de colaborador — não tem permissão pra ver o admin.
+  window.location.href = 'colab.html';
+  throw new Error('Sessão sem permissão de administrador — redirecionando para colab.html');
+}
+
+// ── NAV ────────────────────────────────────────────────────────────────────
+const TITLES = {dashboard:'Dashboard',agenda:'Agenda Semanal',agendamentos:'Agendamentos',colaboradores:'Colaboradores',crm:'Clientes (CRM)',financeiro:'Financeiro'};
+function show(id) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{ if(n.getAttribute('onclick')===`show('${id}')`) n.classList.add('active'); });
+  document.getElementById('page-title').textContent = TITLES[id];
+  if(id==='dashboard') renderDashboard();
+  if(id==='agenda') renderAgenda();
+  if(id==='agendamentos') renderAgendamentos();
+  if(id==='colaboradores') renderColabs();
+  if(id==='crm') renderCRM();
+  if(id==='financeiro') renderFinanceiro();
+}
+function logout(){ DB.set('tapph_session',null); location.href='login.html'; }
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); }));
+
+function badgeHTML(status){
+  const cls={confirmado:'confirm',pendente:'pending',concluido:'done',cancelado:'cancel',remarcado:'remark'}[status]||'pending';
+  return `<span class="badge badge-${cls}">${statusLabel(status)}</span>`;
+}
+
+// Agrupa linhas de agendamento que pertencem ao mesmo "evento" (mesmo cliente,
+// data, hora e profissional) em um único objeto com array de serviços.
+// Isso resolve a exibição de multi-serviços como um único card no dashboard e
+// na lista de agendamentos, em vez de linhas separadas.
+function agruparAgendamentos(lista){
+  const grupos={};
+  lista.forEach(a=>{
+    const chave=`${a.clienteNome}||${a.data}||${a.hora}||${a.colaboradorId}`;
+    if(!grupos[chave]){
+      grupos[chave]={
+        ...a,
+        servicos:[{nome:a.servico,valor:a.valor,id:a.id}],
+        valorTotal:a.valor,
+        ids:[a.id],
+      };
+    }else{
+      grupos[chave].servicos.push({nome:a.servico,valor:a.valor,id:a.id});
+      grupos[chave].valorTotal+=a.valor;
+      grupos[chave].ids.push(a.id);
+    }
+  });
+  return Object.values(grupos);
+}
+
+const TODAY = new Date().toISOString().slice(0,10);
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────
+// Horário de funcionamento do studio — precisa ficar em sincronia com o
+// CONFIG do portal público (agendamento.html), que é intencionalmente um
+// arquivo à parte e não importa shared.js. Usado só para estimar a
+// capacidade de horários da agenda (taxa de ocupação).
+const HORARIO_ABERTURA   = 8;   // 08:00
+const HORARIO_FECHAMENTO = 19;  // até 19:00
+const INTERVALO_MINUTOS  = 30;
+const FECHADO_DOMINGO    = true;
+const SLOTS_POR_DIA = ((HORARIO_FECHAMENTO - HORARIO_ABERTURA) * 60) / INTERVALO_MINUTOS;
+
+// Cliente é considerado "em risco" (sem retorno) a partir de quantos dias
+// sem nenhum agendamento. 45 dias é um intervalo comum de retorno em
+// serviços de cabelo/estética — ajuste aqui se o negócio tiver outro ciclo.
+const DIAS_RISCO_CLIENTE = 45;
+
+let dashChartDias = 7; // 7 | 30 — período do gráfico de receita
+
+function renderDashboard() {
+  const ags = getAgendamentos();
+  const hoje = ags.filter(a=>a.data===TODAY);
+  const mes  = ags.filter(a=>a.data.slice(0,7)===TODAY.slice(0,7));
+  const receitaMes = mes.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+  const receitaHoje= hoje.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+
+  document.getElementById('kpi-grid').innerHTML = [
+    {label:'Agendamentos Hoje', value: hoje.length, sub: `${hoje.filter(a=>a.status==='confirmado').length} confirmados`, accent:'var(--info)'},
+    {label:'Receita Hoje', value: fmtBRL(receitaHoje), sub:'serviços concluídos', accent:'var(--success)'},
+    {label:'Agendamentos do Mês', value: mes.length, sub:`${mes.filter(a=>a.status==='cancelado').length} cancelados`, accent:'var(--rose)'},
+    {label:'Receita do Mês', value: fmtBRL(receitaMes), sub:'serviços concluídos', accent:'var(--warn)'},
+  ].map(k=>`<div class="kpi" style="--accent:${k.accent}">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value">${k.value}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>`).join('');
+
+  // ── Linha 2 de KPIs: desempenho ────────────────────────────────────────
+  const colabs = getColabs();
+  const gruposMes = agruparAgendamentos(mes);
+
+  // Ticket médio (mês) — receita concluída ÷ nº de atendimentos concluídos
+  const gruposMesConcluidos = gruposMes.filter(g=>g.status==='concluido');
+  const ticketMedio = gruposMesConcluidos.length ? receitaMes/gruposMesConcluidos.length : 0;
+
+  // Taxa de ocupação hoje — quantos dos horários possíveis (colaboradores ×
+  // slots do dia) já estão preenchidos. Aproximação: assume que todo
+  // colaborador cadastrado atende em todos os horários do expediente.
+  const hojeDate = new Date(TODAY+'T00:00:00');
+  const domingoHoje = FECHADO_DOMINGO && hojeDate.getDay()===0;
+  const capacidadeHoje = domingoHoje ? 0 : colabs.length * SLOTS_POR_DIA;
+  const ocupadosHoje = agruparAgendamentos(hoje).filter(g=>g.status!=='cancelado').length;
+  const taxaOcupacao = capacidadeHoje>0 ? (ocupadosHoje/capacidadeHoje*100) : null;
+
+  // Taxa de cancelamento (mês) — sobre agendamentos únicos (não linhas de serviço)
+  const taxaCancelamento = gruposMes.length ? (gruposMes.filter(g=>g.status==='cancelado').length/gruposMes.length*100) : 0;
+
+  // Novos vs Recorrentes — cliente é "novo" se a primeira visita dele
+  // (em toda a história) cai dentro do mês corrente.
+  const primeiraVisitaPorCliente = {};
+  agruparAgendamentos(ags).forEach(g=>{
+    const atual = primeiraVisitaPorCliente[g.clienteNome];
+    if(!atual || g.data<atual) primeiraVisitaPorCliente[g.clienteNome]=g.data;
+  });
+  const clientesMesUnicos = [...new Set(gruposMes.filter(g=>g.status!=='cancelado').map(g=>g.clienteNome))];
+  const novosNoMes = clientesMesUnicos.filter(nome=>(primeiraVisitaPorCliente[nome]||'').slice(0,7)===TODAY.slice(0,7)).length;
+  const recorrentesNoMes = clientesMesUnicos.length - novosNoMes;
+  const pctRecorrentes = clientesMesUnicos.length ? Math.round(recorrentesNoMes/clientesMesUnicos.length*100) : 0;
+
+  document.getElementById('kpi-grid-2').innerHTML = [
+    {label:'Ticket Médio (mês)', value: fmtBRL(ticketMedio), sub:'por atendimento concluído', accent:'var(--rose)'},
+    {label:'Ocupação da Agenda Hoje', value: taxaOcupacao===null ? '—' : `${taxaOcupacao.toFixed(0)}%`, sub: domingoHoje ? 'fechado aos domingos' : `${ocupadosHoje} de ${capacidadeHoje} horários`, accent:'var(--info)'},
+    {label:'Cancelamentos (mês)', value: `${taxaCancelamento.toFixed(0)}%`, sub: `${gruposMes.filter(g=>g.status==='cancelado').length} de ${gruposMes.length} agendamentos`, accent:'var(--danger)'},
+    {label:'Clientes Recorrentes (mês)', value: `${pctRecorrentes}%`, sub: `${novosNoMes} novos · ${recorrentesNoMes} recorrentes`, accent:'var(--success)'},
+  ].map(k=>`<div class="kpi" style="--accent:${k.accent}">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value">${k.value}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>`).join('');
+
+  // Hoje — agrupado por cliente+hora+profissional
+  const hojeAgrupado = agruparAgendamentos(hoje);
+  const hojeHTML = hojeAgrupado.length ? hojeAgrupado.map(g=>{
+    const c = colabs.find(x=>x.id===g.colaboradorId);
+    const svcs = g.servicos.map(s=>`<span style="font-size:.72rem;background:var(--blush);color:var(--rose-dark);padding:2px 7px;border-radius:10px;margin-right:3px">${escapeHTML(s.nome)}</span>`).join('');
+    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:1rem;width:28px;text-align:center">🕐</div>
+      <div style="flex:1">
+        <div style="font-size:.88rem;font-weight:600">${g.hora} — ${escapeHTML(g.clienteNome)}</div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:2px">${c?escapeHTML(c.nome):'—'}</div>
+        <div style="margin-top:4px">${svcs}</div>
+      </div>
+      ${badgeHTML(g.status)}
+    </div>`;
+  }).join('') : '<p style="color:var(--muted);font-size:.86rem;padding:12px 0">Sem agendamentos hoje.</p>';
+  document.getElementById('dash-hoje').innerHTML = hojeHTML;
+
+  // Próximos — agrupado
+  const proxBruto = ags.filter(a=>a.data>TODAY&&a.status!=='cancelado').sort((a,b)=>a.data.localeCompare(b.data)||a.hora.localeCompare(b.hora));
+  const prox = agruparAgendamentos(proxBruto).slice(0,5);
+  document.getElementById('dash-proximos').innerHTML = prox.length ? prox.map(g=>{
+    const c = colabs.find(x=>x.id===g.colaboradorId);
+    const svcs = g.servicos.map(s=>`<span style="font-size:.72rem;background:var(--blush);color:var(--rose-dark);padding:2px 7px;border-radius:10px;margin-right:3px">${escapeHTML(s.nome)}</span>`).join('');
+    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1">
+        <div style="font-size:.88rem;font-weight:600">${fmtData(g.data)} ${g.hora} — ${escapeHTML(g.clienteNome)}</div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:2px">${c?escapeHTML(c.nome):'—'}</div>
+        <div style="margin-top:4px">${svcs}</div>
+      </div>
+      ${badgeHTML(g.status)}
+    </div>`;
+  }).join('') : '<p style="color:var(--muted);font-size:.86rem;padding:12px 0">Sem próximos agendamentos.</p>';
+
+  // Top colaboradores
+  const topColab = colabs.map(c=>{
+    const total = ags.filter(a=>a.colaboradorId===c.id&&a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+    return {nome:c.nome, total};
+  }).sort((a,b)=>b.total-a.total);
+  const maxTC = topColab[0]?.total||1;
+  document.getElementById('dash-top-colab').innerHTML = topColab.map(c=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:4px">
+        <span>${escapeHTML(c.nome)}</span><span style="font-weight:600">${fmtBRL(c.total)}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(c.total/maxTC*100).toFixed(0)}%"></div></div>
+    </div>`).join('');
+
+  // Top serviços
+  const svcCount = {};
+  ags.filter(a=>a.status==='concluido').forEach(a=>{ svcCount[a.servico]=(svcCount[a.servico]||0)+1; });
+  const topSvc = Object.entries(svcCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxSvc = topSvc[0]?.[1]||1;
+  document.getElementById('dash-top-svc').innerHTML = topSvc.map(([s,n])=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:4px">
+        <span>${escapeHTML(s)}</span><span style="font-weight:600">${n}×</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(n/maxSvc*100).toFixed(0)}%;background:var(--info)"></div></div>
+    </div>`).join('');
+
+  // Pagamentos
+  const pagCount = {};
+  ags.filter(a=>a.status==='concluido').forEach(a=>{ pagCount[a.pagamento]=(pagCount[a.pagamento]||0)+1; });
+  const totalPag = Object.values(pagCount).reduce((s,n)=>s+n,0)||1;
+  const ICONS = {pix:'⚡',credito:'💳',debito:'🏧',cartao:'💳',dinheiro:'💵',link:'🔗'};
+  document.getElementById('dash-pagamentos').innerHTML = Object.entries(pagCount).map(([p,n])=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:1.1rem">${ICONS[p]||'💰'}</span>
+      <div style="flex:1">
+        <div style="font-size:.88rem;font-weight:600">${pagLabel(p)}</div>
+        <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:${(n/totalPag*100).toFixed(0)}%;background:var(--success)"></div></div>
+      </div>
+      <span style="font-size:.82rem;font-weight:600;color:var(--muted)">${n}×</span>
+    </div>`).join('');
+
+  // Clientes em risco — sem retorno há DIAS_RISCO_CLIENTE+ dias, ordenados
+  // pelo quanto já gastaram (quem gastou mais é quem mais vale a pena chamar).
+  const bloqueados = getCRMBloqueados();
+  const mapaClientes = {};
+  ags.forEach(a=>{
+    const k=a.clienteNome;
+    if(!mapaClientes[k]) mapaClientes[k]={ nome:k, wpp:a.clienteWpp||'', ags:[] };
+    mapaClientes[k].ags.push(a);
+  });
+  const hojeMs = new Date(TODAY+'T00:00:00').getTime();
+  const emRisco = Object.values(mapaClientes)
+    .filter(c=>!bloqueados.includes(c.nome))
+    .map(c=>{
+      const totalGasto = c.ags.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+      const ultimaData = c.ags.map(a=>a.data).sort().slice(-1)[0];
+      const diasSemVoltar = ultimaData ? Math.floor((hojeMs-new Date(ultimaData+'T00:00:00').getTime())/86400000) : null;
+      return { ...c, totalGasto, diasSemVoltar };
+    })
+    .filter(c=>c.diasSemVoltar!==null && c.diasSemVoltar>=DIAS_RISCO_CLIENTE && c.totalGasto>0)
+    .sort((a,b)=>b.totalGasto-a.totalGasto)
+    .slice(0,8);
+
+  document.getElementById('dash-em-risco').innerHTML = emRisco.length ? emRisco.map(c=>{
+    const wppLimpo = (c.wpp||'').replace(/\D/g,'');
+    const linkWpp = wppLimpo ? `https://wa.me/55${wppLimpo}` : null;
+    return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.88rem;font-weight:600">${escapeHTML(c.nome)}</div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:2px">${c.diasSemVoltar} dias sem retornar · ${fmtBRL(c.totalGasto)} gastos no total</div>
+      </div>
+      ${linkWpp ? `<a href="${linkWpp}" target="_blank" rel="noopener" class="link-whatsapp">💬 Chamar</a>` : ''}
+      <button class="btn-sm btn-view" onclick="abrirDrawerCRM('${escapeHTML(c.nome.replace(/'/g,"\\'"))}')">Ver no CRM</button>
+    </div>`;
+  }).join('') : '<p style="color:var(--muted);font-size:.86rem;padding:12px 0">Nenhum cliente em risco no momento — ótimo sinal! 🎉</p>';
+
+  renderReceitaChart(ags);
+}
+
+// ── GRÁFICO DE RECEITA (SVG, sem dependências) ──────────────────────────────
+function setChartDias(dias){
+  dashChartDias = dias;
+  document.getElementById('chart-btn-7').classList.toggle('active', dias===7);
+  document.getElementById('chart-btn-30').classList.toggle('active', dias===30);
+  renderReceitaChart(getAgendamentos());
+}
+
+function renderReceitaChart(ags){
+  const dias = dashChartDias;
+  const hojeDate = new Date(TODAY+'T00:00:00');
+  const pontos = [];
+  for(let i=dias-1;i>=0;i--){
+    const d = new Date(hojeDate); d.setDate(d.getDate()-i);
+    const iso = d.toISOString().slice(0,10);
+    const total = ags.filter(a=>a.data===iso&&a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+    pontos.push({ iso, dia: d.getDate(), total });
+  }
+
+  const W = 700, H = 170, padBottom = 22, padTop = 10;
+  const max = Math.max(...pontos.map(p=>p.total), 1);
+  const larguraBarra = (W / pontos.length) * 0.62;
+  const gap = W / pontos.length;
+  // Em telas de 30 dias, só rotula a cada ~5 dias pra não poluir.
+  const mostrarLabel = (i) => dias<=7 ? true : (i % 5 === 0 || i===pontos.length-1);
+
+  const barras = pontos.map((p,i)=>{
+    const altura = max>0 ? (p.total/max) * (H-padBottom-padTop) : 0;
+    const x = i*gap + (gap-larguraBarra)/2;
+    const y = H - padBottom - altura;
+    return `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${larguraBarra.toFixed(1)}" height="${altura.toFixed(1)}"
+            rx="3" fill="var(--rose)" opacity="${p.total>0?0.88:0.15}">
+        <title>${fmtData(p.iso)}: ${fmtBRL(p.total)}</title>
+      </rect>
+      ${mostrarLabel(i) ? `<text x="${(x+larguraBarra/2).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="DM Sans, sans-serif">${p.dia}</text>` : ''}
+    `;
+  }).join('');
+
+  const totalPeriodo = pontos.reduce((s,p)=>s+p.total,0);
+
+  document.getElementById('dash-chart').innerHTML = `
+    <div style="font-size:.76rem;color:var(--muted);margin-bottom:8px">
+      Total no período: <strong style="color:var(--charcoal)">${fmtBRL(totalPeriodo)}</strong>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block">${barras}</svg>
+  `;
+}
+
+// ── AGENDA SEMANAL ─────────────────────────────────────────────────────────
+// ── AGENDA MENSAL ──────────────────────────────────────────────────────────
+let calMonth = new Date();
+calMonth.setDate(1);
+calMonth.setHours(0,0,0,0);
+let calDiaSelecionado = TODAY;
+
+const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function moveMonth(n){
+  calMonth.setMonth(calMonth.getMonth()+n);
+  renderAgenda();
+}
+
+function renderAgenda(){
+  const ags    = getAgendamentos();
+  const colabs = getColabs();
+  const ano    = calMonth.getFullYear();
+  const mes    = calMonth.getMonth();
+
+  document.getElementById('month-label').textContent = `${MESES_PT[mes]} ${ano}`;
+
+  // Primeiro dia da grade (começa no Domingo anterior ao dia 1 do mês)
+  const primeiro = new Date(ano, mes, 1);
+  const inicio   = new Date(primeiro);
+  inicio.setDate(1 - primeiro.getDay());
+
+  // Gera 42 células (6 semanas × 7 dias) para cobrir qualquer mês
+  const celulas = Array.from({length:42},(_,i)=>{
+    const d = new Date(inicio);
+    d.setDate(inicio.getDate()+i);
+    return d;
+  });
+
+  const fmt = d => {
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${dd}`;
+  };
+
+  document.getElementById('cal-grid').innerHTML = celulas.map(d => {
+    const iso     = fmt(d);
+    const isToday = iso === TODAY;
+    const isSel   = iso === calDiaSelecionado;
+    const isMes   = d.getMonth() === mes;
+    const dayAgs  = ags.filter(a => a.data === iso).sort((a,b) => a.hora.localeCompare(b.hora));
+    const grupos  = agruparAgendamentos(dayAgs);
+    const MAX     = 3;
+
+    const eventos = grupos.slice(0, MAX).map(g => {
+      const cor = statusColor(g.status);
+      return `<span class="cal-event" style="background:${cor}20;color:${cor}"
+                    onclick="event.stopPropagation();selecionarDia('${iso}')">
+        ${g.hora} ${escapeHTML(g.clienteNome.split(' ')[0])}${g.servicos.length>1?' ('+g.servicos.length+')':''}
+      </span>`;
+    }).join('');
+
+    const mais = grupos.length > MAX
+      ? `<div class="cal-more">+${grupos.length-MAX} mais</div>`
+      : '';
+
+    const classes = [
+      'cal-cell',
+      isToday  ? 'today'       : '',
+      isSel    ? 'selected'    : '',
+      !isMes   ? 'other-month' : '',
+    ].filter(Boolean).join(' ');
+
+    return `<div class="${classes}" onclick="selecionarDia('${iso}')">
+      <div class="cal-num">${d.getDate()}</div>
+      ${eventos}${mais}
+    </div>`;
+  }).join('');
+
+  // Atualiza painel lateral com o dia já selecionado
+  renderPainelDia(calDiaSelecionado, ags, colabs);
+}
+
+function selecionarDia(iso){
+  calDiaSelecionado = iso;
+  renderAgenda();
+}
+
+function renderPainelDia(iso, ags, colabs){
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  const nomeDia = dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  document.getElementById('panel-title').textContent =
+    `${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`;
+  document.getElementById('panel-sub').textContent = nomeDia;
+
+  const dayAgs = ags.filter(a => a.data === iso).sort((a,b) => a.hora.localeCompare(b.hora));
+  const grupos = agruparAgendamentos(dayAgs);
+
+  if(!grupos.length){
+    document.getElementById('panel-body').innerHTML =
+      `<div class="agenda-panel-empty">✨<br>Nenhum agendamento neste dia.</div>`;
+    return;
+  }
+
+  document.getElementById('panel-body').innerHTML = grupos.map(g => {
+    const c   = colabs.find(x => x.id === g.colaboradorId);
+    const cor = statusColor(g.status);
+    const svcs = g.servicos.map(s=>escapeHTML(s.nome)).join(', ');
+    return `
+      <div class="agenda-ev-row" onclick="openDetAg(${g.ids[0]})" style="cursor:pointer">
+        <div class="agenda-ev-time">${g.hora}</div>
+        <div class="agenda-ev-bar" style="background:${cor}"></div>
+        <div class="agenda-ev-info">
+          <div class="agenda-ev-cliente">${escapeHTML(g.clienteNome)}</div>
+          <div class="agenda-ev-svc">${svcs}</div>
+          <div class="agenda-ev-foot">
+            ${badgeHTML(g.status)}
+            <span class="agenda-ev-valor">${fmtBRL(g.valorTotal)}</span>
+            ${c?`<span style="font-size:.72rem;color:var(--muted)">· ${escapeHTML(c.nome)}</span>`:''}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// Mantém compatibilidade com referências a getMonday/weekStart em outros lugares
+function getMonday(d){ const r=new Date(d); r.setDate(r.getDate()-((r.getDay()+6)%7)); r.setHours(0,0,0,0); return r; }
+let weekStart = getMonday(new Date());
+
+// ── AGENDAMENTOS LIST ──────────────────────────────────────────────────────
+function populaFiltroColab(selId){
+  const sel=document.getElementById(selId);
+  const cur=sel.value;
+  const colabs=getColabs();
+  sel.innerHTML='<option value="">Todos os colaboradores</option>'+colabs.map(c=>`<option value="${c.id}">${escapeHTML(c.nome)}</option>`).join('');
+  sel.value=cur;
+}
+
+function renderAgendamentos(){
+  populaFiltroColab('f-colab');
+  const busca=(document.getElementById('f-busca').value||'').toLowerCase();
+  const status=document.getElementById('f-status').value;
+  const colabId=document.getElementById('f-colab').value;
+  const data=document.getElementById('f-data').value;
+  const colabs=getColabs();
+
+  let list=getAgendamentos();
+  if(busca) list=list.filter(a=>a.clienteNome.toLowerCase().includes(busca)||a.servico.toLowerCase().includes(busca));
+  if(status) list=list.filter(a=>a.status===status);
+  if(colabId) list=list.filter(a=>String(a.colaboradorId)===colabId);
+  if(data) list=list.filter(a=>a.data===data);
+  list=list.sort((a,b)=>b.data.localeCompare(a.data)||a.hora.localeCompare(b.hora));
+
+  if(viewAg === 'kanban'){
+    renderKanbanAg(list);
+    return;
+  }
+
+  const grupos=agruparAgendamentos(list);
+  const wrap=document.getElementById('ag-cards-wrap');
+
+  if(!grupos.length){
+    wrap.innerHTML='<p style="text-align:center;padding:28px;color:var(--muted)">Nenhum agendamento encontrado.</p>';
+    return;
+  }
+
+  wrap.innerHTML=grupos.map((g,gi)=>{
+    const c=colabs.find(x=>x.id===g.colaboradorId);
+    const multiServico=g.servicos.length>1;
+    const svcsHTML=g.servicos.map(s=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:.84rem;gap:10px">
+        <span>${escapeHTML(s.nome)}</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span style="font-weight:600">${fmtBRL(s.valor)}</span>
+          <button class="btn-sm btn-view" onclick="openDetAg(${s.id})">Ver</button>
+          <button class="btn-sm btn-edit" onclick="editarAg(${s.id})">Editar</button>
+          <button class="btn-sm btn-del" onclick="deletarAg(${s.id})">×</button>
+        </div>
+      </div>`).join('');
+
+    return `<div style="border-bottom:2px solid var(--border);padding:14px 0" id="ag-grupo-${gi}">
+      <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="min-width:90px;flex-shrink:0">
+          <div style="font-weight:700;font-size:.9rem">${fmtData(g.data)}</div>
+          <div style="font-size:.8rem;color:var(--muted)">${g.hora}</div>
+        </div>
+        <div style="flex:1;min-width:180px">
+          <div style="font-weight:600;font-size:.92rem">${escapeHTML(g.clienteNome)}</div>
+          <div style="font-size:.76rem;color:var(--muted)">${escapeHTML(g.clienteWpp||'')}</div>
+          <div style="font-size:.78rem;color:var(--muted);margin-top:2px">👤 ${c?escapeHTML(c.nome):'—'}</div>
+        </div>
+        <div style="flex:1;min-width:180px">
+          ${multiServico
+            ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span style="font-size:.82rem;font-weight:600">${g.servicos.length} serviços</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--rose-dark)">${fmtBRL(g.valorTotal)}</span>
+                <span style="font-size:.76rem;color:var(--muted)">${pagLabel(g.pagamento)}</span>
+               </div>`
+            : `<span style="font-size:.84rem">${g.servicos[0].nome}</span>
+               <span style="font-size:.82rem;font-weight:600;color:var(--rose-dark);margin-left:8px">${fmtBRL(g.valorTotal)}</span>`
+          }
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap">
+          ${badgeHTML(g.status)}
+          ${multiServico
+            ? `<button class="btn-sm btn-ghost" style="font-size:.72rem;padding:4px 10px"
+                onclick="toggleGrupoAg('detail-${gi}',this)">▼ Ver serviços</button>`
+            : `<button class="btn-sm btn-view" onclick="openDetAg(${g.ids[0]})">Ver</button>
+               <button class="btn-sm btn-edit" onclick="editarAg(${g.ids[0]})">Editar</button>
+               <button class="btn-sm btn-del" onclick="deletarAg(${g.ids[0]})">×</button>`
+          }
+        </div>
+      </div>
+      ${multiServico
+        ? `<div id="detail-${gi}" style="display:none;margin-top:10px;padding:0 12px;background:var(--cream);border-radius:8px;border:1px solid var(--border)">
+            ${svcsHTML}
+           </div>`
+        : ''}
+    </div>`;
+  }).join('');
+}
+
+function toggleGrupoAg(detailId,btn){
+  const el=document.getElementById(detailId);
+  const aberto=el.style.display!=='none';
+  el.style.display=aberto?'none':'block';
+  btn.textContent=aberto?'▼ Ver serviços':'▲ Ocultar';
+}
+
+function limparFiltros(){
+  ['f-busca','f-data'].forEach(i=>document.getElementById(i).value='');
+  ['f-status','f-colab'].forEach(i=>document.getElementById(i).value='');
+  renderAgendamentos();
+}
+
+// ── MODAL NOVO/EDITAR AG ───────────────────────────────────────────────────
+let editAgId=null;
+function openNovoAg(){
+  editAgId=null;
+  document.getElementById('modal-ag-title').textContent='Novo Agendamento';
+  ['ag-cliente','ag-wpp','ag-email','ag-valor','ag-obs'].forEach(i=>document.getElementById(i).value='');
+  ['ag-colab','ag-svc','ag-hora'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('ag-data').value=TODAY;
+  document.getElementById('ag-status').value='pendente';
+  document.getElementById('ag-pag').value='pix';
+  populaSelectColab();
+  openModal('modal-ag');
+}
+function editarAg(id){
+  const a=getAgendamentos().find(x=>x.id===id);
+  if(!a)return;
+  editAgId=id;
+  document.getElementById('modal-ag-title').textContent='Editar Agendamento';
+  document.getElementById('ag-cliente').value=a.clienteNome;
+  document.getElementById('ag-wpp').value=a.clienteWpp||'';
+  document.getElementById('ag-email').value=a.clienteEmail||'';
+  document.getElementById('ag-valor').value=a.valor;
+  document.getElementById('ag-data').value=a.data;
+  document.getElementById('ag-hora').value=a.hora;
+  document.getElementById('ag-status').value=a.status;
+  document.getElementById('ag-pag').value=a.pagamento;
+  document.getElementById('ag-obs').value=a.obs||'';
+  populaSelectColab(a.colaboradorId, a.servico);
+  openModal('modal-ag');
+}
+function populaSelectColab(selColId, selSvc){
+  const sel=document.getElementById('ag-colab');
+  const colabs=getColabs();
+  sel.innerHTML='<option value="">Selecione…</option>'+colabs.map(c=>`<option value="${c.id}">${escapeHTML(c.nome)}</option>`).join('');
+  if(selColId){ sel.value=selColId; populaSelectSvc(selSvc); }
+}
+document.getElementById('ag-colab').addEventListener('change',function(){ populaSelectSvc(); });
+function populaSelectSvc(preselectSvc){
+  const colId=parseInt(document.getElementById('ag-colab').value);
+  const c=getColabs().find(x=>x.id===colId);
+  const sel=document.getElementById('ag-svc');
+  sel.innerHTML='<option value="">Selecione…</option>';
+  if(!c){return;}
+  (c.servicos||[]).forEach(s=>{
+    const opt=document.createElement('option');
+    opt.value=s.nome;
+    opt.dataset.valor=s.valor;
+    opt.textContent=`${s.nome} — ${fmtBRL(s.valor)}`;
+    sel.appendChild(opt);
+  });
+  if(preselectSvc) sel.value=preselectSvc;
+}
+document.getElementById('ag-svc').addEventListener('change',function(){
+  const opt=this.options[this.selectedIndex];
+  if(opt&&opt.dataset.valor) document.getElementById('ag-valor').value=opt.dataset.valor;
+});
+function salvarAgModal(){
+  const nome=document.getElementById('ag-cliente').value.trim();
+  const colabId=parseInt(document.getElementById('ag-colab').value);
+  const svc=document.getElementById('ag-svc').value;
+  const data=document.getElementById('ag-data').value;
+  const hora=document.getElementById('ag-hora').value;
+  if(!nome||!colabId||!svc||!data||!hora){ toast('⚠️ Preencha os campos obrigatórios.'); return; }
+
+  const conflito=existeConflitoHorario(data,hora,colabId,editAgId);
+  if(conflito){
+    const colabNome=getColabs().find(x=>x.id===colabId)?.nome||'este profissional';
+    if(!confirm(`⚠️ ${colabNome} já tem "${conflito.clienteNome}" agendado(a) às ${hora} nesse dia.\n\nDeseja salvar mesmo assim?`)) return;
+  }
+
+  const ag={
+    id: editAgId||nextId(),
+    clienteNome:nome,
+    clienteWpp:document.getElementById('ag-wpp').value,
+    clienteEmail:document.getElementById('ag-email').value,
+    colaboradorId:colabId,
+    servico:svc,
+    valor:parseFloat(document.getElementById('ag-valor').value)||0,
+    data,hora,
+    status:document.getElementById('ag-status').value,
+    pagamento:document.getElementById('ag-pag').value,
+    obs:document.getElementById('ag-obs').value,
+  };
+  salvarAgendamento(ag);
+  closeModal('modal-ag');
+  toast(editAgId?'✅ Agendamento atualizado!':'✅ Agendamento criado!');
+  renderAgendamentos(); renderDashboard();
+}
+function deletarAg(id){
+  if(!confirm('Excluir este agendamento?'))return;
+  const snap = snapshotChaves(['agendamentos','agendamentos_admin']);
+  deletarAgendamento(id);
+  renderAgendamentos(); renderDashboard();
+  toastComDesfazer('🗑️ Agendamento excluído.', ()=>{
+    restaurarSnapshot(snap);
+    renderAgendamentos(); renderDashboard();
+  });
+}
+
+// ── DETALHE AG ─────────────────────────────────────────────────────────────
+function openDetAg(id){
+  const a=getAgendamentos().find(x=>x.id===id);
+  if(!a)return;
+  const c=getColabs().find(x=>x.id===a.colaboradorId);
+  document.getElementById('modal-det-body').innerHTML=`
+    <div class="modal-det-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;font-size:.88rem">
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Cliente</span><br><strong>${escapeHTML(a.clienteNome)}</strong></div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">WhatsApp</span><br>${escapeHTML(a.clienteWpp||'—')}</div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">E-mail</span><br>${escapeHTML(a.clienteEmail||'—')}</div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Profissional</span><br>${c?escapeHTML(c.nome):'—'}</div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Serviço</span><br>${escapeHTML(a.servico)}</div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Valor</span><br><strong style="color:var(--success)">${fmtBRL(a.valor)}</strong></div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Data / Hora</span><br>${fmtData(a.data)} às ${a.hora}</div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Pagamento</span><br>${pagLabel(a.pagamento)}</div>
+      <div><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Status</span><br>${badgeHTML(a.status)}</div>
+      ${a.obs?`<div style="grid-column:1/-1"><span style="color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em">Observações</span><br>${escapeHTML(a.obs)}</div>`:''}
+    </div>`;
+  openModal('modal-det');
+}
+
+// ── COLABORADORES ──────────────────────────────────────────────────────────
+let viewColab = 'cards';
+function setViewColab(v){
+  viewColab = v;
+  document.getElementById('colab-btn-tabela').classList.toggle('active', v==='tabela');
+  document.getElementById('colab-btn-cards').classList.toggle('active', v==='cards');
+  document.getElementById('colab-tabela-wrap').style.display = v==='tabela' ? '' : 'none';
+  document.getElementById('colab-cards-wrap').style.display  = v==='cards'  ? '' : 'none';
+}
+
+function iniciaisNomeColab(nome){
+  return (nome||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()||'').join('');
+}
+
+function renderColabs(){
+  const colabs=getColabs();
+
+  document.getElementById('tb-colabs').innerHTML=colabs.length
+    ?colabs.map(c=>`<tr>
+      <td><strong>${escapeHTML(c.nome)}</strong></td>
+      <td style="font-size:.8rem;color:var(--muted)">📧 ${escapeHTML(c.email||'—')}<br>📱 ${escapeHTML(c.whatsapp||'—')}</td>
+      <td style="font-size:.82rem">${fmtData(c.admissao)}</td>
+      <td><span style="font-weight:700;color:var(--success)">${c.comissao||0}%</span></td>
+      <td>
+        <button class="colab-chip" onclick="abrirServicosColab(${c.id})" title="Ver serviços">${(c.servicos||[]).length} serviços</button>
+        ${(c.servicos||[]).length===0?`<span style="font-size:.7rem;color:var(--warn);margin-left:6px">⚠️ sem serviços</span>`:''}
+      </td>
+      <td style="white-space:nowrap">
+        <button class="btn-sm btn-edit" onclick="openColabModal(getColabs().find(x=>x.id===${c.id}))" title="Editar dados básicos">Editar</button>
+        <button class="btn-sm btn-view" onclick="window.open('colaboradores.html#id=${c.id}','_blank')" title="Gerenciar serviços e valores">Serviços ✏️</button>
+        <button class="btn-sm btn-del" onclick="removerColab(${c.id})">×</button>
+      </td>
+    </tr>`).join('')
+    :'<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--muted)">Nenhum colaborador cadastrado.</td></tr>';
+
+  document.getElementById('colab-cards').innerHTML=colabs.length
+    ?colabs.map(c=>{
+      const svcs = c.servicos||[];
+      const preview = svcs.slice(0,3).map(s=>escapeHTML(s.nome)).join(' · ');
+      const resto = svcs.length>3 ? ` +${svcs.length-3}` : '';
+      const concluidos = getAgendamentos().filter(a=>a.colaboradorId===c.id && a.status==='concluido').length;
+      return `<div class="colab-card">
+        <div class="colab-card-head">
+          <div class="colab-card-avatar">${iniciaisNomeColab(c.nome)}</div>
+          <div>
+            <div class="colab-card-name">${escapeHTML(c.nome)}</div>
+            <div class="colab-card-meta">📧 ${escapeHTML(c.email||'—')}<br>📱 ${escapeHTML(c.whatsapp||'—')}</div>
+          </div>
+        </div>
+        <div class="colab-card-stats">
+          <div class="colab-card-stat"><div class="lbl">Admissão</div><div class="val">${fmtData(c.admissao)}</div></div>
+          <div class="colab-card-stat"><div class="lbl">Comissão</div><div class="val" style="color:var(--success)">${c.comissao||0}%</div></div>
+          <div class="colab-card-stat"><div class="lbl">Atendimentos</div><div class="val" style="color:var(--info)">${String(concluidos).padStart(2,'0')}</div></div>
+        </div>
+        <button class="colab-chip" onclick="abrirServicosColab(${c.id})" title="Ver serviços" style="width:100%;justify-content:center;padding:8px">
+          ${svcs.length ? `💇 ${svcs.length} serviços — ${preview}${resto}` : '⚠️ sem serviços cadastrados'}
+        </button>
+        <div class="colab-card-actions">
+          <button class="btn-sm btn-edit" onclick="openColabModal(getColabs().find(x=>x.id===${c.id}))">Editar</button>
+          <button class="btn-sm btn-view" onclick="window.open('colaboradores.html#id=${c.id}','_blank')">Serviços ✏️</button>
+          <button class="btn-sm btn-del" onclick="removerColab(${c.id})">×</button>
+        </div>
+      </div>`;
+    }).join('')
+    :'<div style="text-align:center;padding:28px;color:var(--muted)">Nenhum colaborador cadastrado.</div>';
+}
+
+// Abre a caixa de visualização rápida dos serviços de um colaborador —
+// não precisa sair da tela de Colaboradores para conferir o que cada
+// profissional atende; o link "Editar serviços" continua levando pro
+// cadastro completo (colaboradores.html) quando for de fato alterar algo.
+function abrirServicosColab(id){
+  const c = getColabs().find(x=>x.id===id);
+  if(!c) return;
+  const svcs = (c.servicos||[]).slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+
+  document.getElementById('mcs-title').textContent = `${c.nome} — Serviços`;
+  document.getElementById('mcs-sub').textContent = svcs.length
+    ? `${svcs.length} serviço(s) cadastrado(s)`
+    : 'Nenhum serviço cadastrado ainda.';
+  document.getElementById('mcs-body').innerHTML = svcs.length
+    ? svcs.map(s=>`<div class="svc-view-row"><span>${escapeHTML(s.nome)}</span><span class="svc-view-price">${s.valor>0?fmtBRL(s.valor):'—'}</span></div>`).join('')
+    : `<div style="text-align:center;padding:20px;color:var(--muted);font-size:.86rem">Esse colaborador ainda não tem serviços cadastrados.</div>`;
+  document.getElementById('mcs-editar-link').href = `colaboradores.html#id=${id}`;
+
+  openModal('modal-colab-svcs');
+}
+
+let editColabId=null;
+function openColabModal(c){
+  editColabId=c?c.id:null;
+  document.getElementById('modal-colab-title').textContent=c?'Editar Colaborador':'Novo Colaborador';
+  document.getElementById('cl-nome').value=c?c.nome:'';
+  document.getElementById('cl-email').value=c?c.email:'';
+  document.getElementById('cl-wpp').value=c?c.whatsapp:'';
+  document.getElementById('cl-adm').value=c?c.admissao:'';
+  document.getElementById('cl-comissao').value=c?c.comissao:'';
+  // Atualiza o link de cadastro completo com o id do colaborador quando for edição,
+  // para que o colaboradores.html possa pré-selecionar o colaborador correto no futuro.
+  const linkCompleto = document.getElementById('link-cadastro-completo');
+  linkCompleto.href = c ? `colaboradores.html#id=${c.id}` : 'colaboradores.html';
+  openModal('modal-colab');
+}
+// Editar: abre o colaboradores.html em nova aba (cadastro completo com serviços e valores)
+function editarColab(id){
+  window.open(`colaboradores.html#id=${id}`, '_blank');
+}
+function removerColab(id){
+  if(!confirm('Remover colaborador?'))return;
+  const snap = snapshotChaves(['colaboradores']);
+  deletarColab(id); renderColabs();
+  toastComDesfazer('🗑️ Colaborador removido.', ()=>{
+    restaurarSnapshot(snap);
+    renderColabs();
+  });
+}
+function salvarColabModal(){
+  const nome=document.getElementById('cl-nome').value.trim();
+  if(!nome){ toast('⚠️ Informe o nome.'); return; }
+  const c={
+    id:editColabId||nextId(),
+    nome,
+    email:document.getElementById('cl-email').value,
+    whatsapp:document.getElementById('cl-wpp').value,
+    admissao:document.getElementById('cl-adm').value,
+    comissao:parseFloat(document.getElementById('cl-comissao').value)||0,
+    servicos: editColabId ? (getColabs().find(x=>x.id===editColabId)?.servicos||[]) : [],
+  };
+  salvarColab(c);
+  closeModal('modal-colab');
+  renderColabs();
+  toast((editColabId?'✅ Dados básicos atualizados!':'✅ Colaborador adicionado!') + ' Use "Gerenciar serviços" para definir as especialidades.');
+}
+
+// ── CRM ────────────────────────────────────────────────────────────────────
+// Clientes bloqueados ficam em localStorage['crm_bloqueados'] (array de nomes)
+function getCRMBloqueados(){ try{ return JSON.parse(localStorage.getItem('crm_bloqueados')||'[]'); }catch(e){ return []; } }
+function saveCRMBloqueados(lista){ localStorage.setItem('crm_bloqueados',JSON.stringify(lista)); }
+// Edições manuais de contato ficam em localStorage['crm_edicoes'] (objeto nome->dados)
+function getCRMEdicoes(){ try{ return JSON.parse(localStorage.getItem('crm_edicoes')||'{}'); }catch(e){ return {}; } }
+function saveCRMEdicoes(obj){ localStorage.setItem('crm_edicoes',JSON.stringify(obj)); }
+
+function buildClienteMap(){
+  const ags=getAgendamentos();
+  const edicoes=getCRMEdicoes();
+  const bloqueados=getCRMBloqueados();
+  const map={};
+  ags.forEach(a=>{
+    const k=a.clienteNome;
+    if(!map[k]) map[k]={
+      nome:k, wpp:a.clienteWpp||'', email:a.clienteEmail||'', ags:[],
+      bloqueado: bloqueados.includes(k),
+      ...( edicoes[k]||{} )
+    };
+    map[k].ags.push(a);
+  });
+  return map;
+}
+
+// Classifica o cliente por status de relacionamento — mesma régua de
+// "dias sem voltar" já usada em Clientes em Risco no Dashboard (constante
+// DIAS_RISCO_CLIENTE), pra não ter duas definições diferentes do que é um
+// cliente inativo dentro do mesmo app. Bloqueado é sempre uma decisão
+// manual do admin, então tem prioridade sobre o cálculo de recência.
+function statusClienteCRM(diasSemVoltar, bloqueado){
+  if(bloqueado) return 'bloqueado';
+  if(diasSemVoltar===null || diasSemVoltar>=DIAS_RISCO_CLIENTE) return 'inativo';
+  return 'ativo';
+}
+const STATUS_CRM_INFO = {
+  ativo:     {label:'🟢 Ativo',     badge:'badge-done'},
+  inativo:   {label:'🟡 Inativo',   badge:'badge-pending'},
+  bloqueado: {label:'🔴 Bloqueado', badge:'badge-cancel'},
+};
+
+function filtrarPorStatusCRM(status){
+  document.getElementById('crm-status').value = status;
+  renderCRM();
+}
+
+function limparFiltrosCRM(){
+  document.getElementById('crm-busca').value='';
+  document.getElementById('crm-status').value='';
+  document.getElementById('crm-data-de').value='';
+  document.getElementById('crm-data-ate').value='';
+  document.getElementById('crm-ordenar').value='nome';
+  renderCRM();
+}
+
+function renderCRM(){
+  const busca   = (document.getElementById('crm-busca').value||'').toLowerCase().trim();
+  const fStatus = document.getElementById('crm-status').value;
+  const dataDe  = document.getElementById('crm-data-de').value;
+  const dataAte = document.getElementById('crm-data-ate').value;
+  const ordenar = document.getElementById('crm-ordenar').value;
+
+  const hojeMs = new Date(TODAY+'T00:00:00').getTime();
+  const map = buildClienteMap();
+
+  let clientes = Object.values(map).map(c=>{
+    const totalGasto   = c.ags.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+    const ultimaData   = c.ags.map(a=>a.data).sort().slice(-1)[0] || null;
+    const diasSemVoltar= ultimaData ? Math.floor((hojeMs-new Date(ultimaData+'T00:00:00').getTime())/86400000) : null;
+    const status       = statusClienteCRM(diasSemVoltar, c.bloqueado);
+    return { ...c, totalGasto, ultimaData, diasSemVoltar, status };
+  });
+
+  // ── Métricas (calculadas sobre a base toda, não sobre o filtro) ──────────
+  // Clicáveis: funcionam como atalho pra já aplicar aquele filtro de status
+  // na lista abaixo, sem precisar abrir o select "Todos os status".
+  document.getElementById('crm-kpi-grid').innerHTML = [
+    {label:'Total de Clientes', value: clientes.length, sub:'cadastrados no CRM', accent:'var(--rose)', filtro:''},
+    {label:'Ativos',     value: clientes.filter(c=>c.status==='ativo').length,     sub:`menos de ${DIAS_RISCO_CLIENTE} dias sem visita`, accent:'var(--success)', filtro:'ativo'},
+    {label:'Inativos',   value: clientes.filter(c=>c.status==='inativo').length,   sub:`${DIAS_RISCO_CLIENTE}+ dias sem visita`, accent:'var(--warn)', filtro:'inativo'},
+    {label:'Bloqueados', value: clientes.filter(c=>c.status==='bloqueado').length, sub:'sem acesso ao agendamento', accent:'var(--danger)', filtro:'bloqueado'},
+  ].map(k=>`<div class="kpi kpi-clickable${fStatus===k.filtro?' kpi-active':''}" style="--accent:${k.accent}" onclick="filtrarPorStatusCRM('${k.filtro}')" title="Clique para filtrar por ${k.label.toLowerCase()}">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value">${k.value}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>`).join('');
+
+  // ── Filtros ───────────────────────────────────────────────────────────
+  if(busca){
+    clientes = clientes.filter(c=>
+      c.nome.toLowerCase().includes(busca) ||
+      (c.wpp||'').toLowerCase().includes(busca) ||
+      (c.email||'').toLowerCase().includes(busca)
+    );
+  }
+  if(fStatus) clientes = clientes.filter(c=>c.status===fStatus);
+  if(dataDe)  clientes = clientes.filter(c=>c.ultimaData && c.ultimaData>=dataDe);
+  if(dataAte) clientes = clientes.filter(c=>c.ultimaData && c.ultimaData<=dataAte);
+
+  // ── Ordenação ─────────────────────────────────────────────────────────
+  const sorters = {
+    nome:     (a,b)=>a.nome.localeCompare(b.nome,'pt-BR'),
+    recente:  (a,b)=>(b.ultimaData||'').localeCompare(a.ultimaData||''),
+    sumido:   (a,b)=>(a.ultimaData||'').localeCompare(b.ultimaData||''), // sem visita (null) primeiro, depois do mais antigo pro mais recente
+    gasto:    (a,b)=>b.totalGasto-a.totalGasto,
+    visitas:  (a,b)=>b.ags.length-a.ags.length,
+  };
+  clientes.sort(sorters[ordenar]||sorters.nome);
+  _crmClientesFiltrados = clientes; // usado por exportarClientesCRM()
+
+  document.getElementById('crm-contagem').textContent =
+    `${clientes.length} cliente${clientes.length===1?'':'s'} encontrado${clientes.length===1?'':'s'}`;
+
+  document.getElementById('crm-list').innerHTML=clientes.length
+    ?clientes.map(c=>{
+      const initials=c.nome.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+      const wppLimpo = (c.wpp||'').replace(/\D/g,'');
+      const linkWpp = wppLimpo ? `https://wa.me/55${wppLimpo}` : null;
+      const st = STATUS_CRM_INFO[c.status];
+      return `<div class="client-card${c.bloqueado?' client-blocked':''}" onclick="abrirDrawerCRM('${escapeHTML(c.nome.replace(/'/g,"\\'"))}')">
+        <div class="client-avatar${c.status!=='ativo'?' st-'+c.status:''}">${initials}</div>
+        <div class="client-info">
+          <div class="client-name">${escapeHTML(c.nome)}</div>
+          <div class="client-meta">${escapeHTML(c.wpp||'—')} ${c.email?'· '+escapeHTML(c.email):''}</div>
+          <div class="client-stats">
+            <div class="client-stat"><strong>${c.ags.length}</strong> visitas</div>
+            <div class="client-stat${c.totalGasto===0&&c.ags.length>0?' client-stat-warn':''}" ${c.totalGasto===0&&c.ags.length>0?'title="Tem visita registrada mas nenhum atendimento concluído/pago ainda"':''}>${c.totalGasto===0&&c.ags.length>0?'<span class="ico-warn">⚠️</span>':''}<strong>${fmtBRL(c.totalGasto)}</strong> gasto total</div>
+            <div class="client-stat">Último: <strong>${c.ultimaData?fmtData(c.ultimaData):'—'}</strong></div>
+            ${c.diasSemVoltar!==null?`<div class="client-stat"><strong>${c.diasSemVoltar}</strong> dias atrás</div>`:''}
+          </div>
+        </div>
+        <div class="client-card-actions" onclick="event.stopPropagation()">
+          <span class="badge ${st.badge}">${st.label}</span>
+          ${linkWpp ? `<a href="${linkWpp}" target="_blank" rel="noopener" class="link-whatsapp">💬 WhatsApp</a>` : ''}
+          <span style="font-size:.75rem;color:var(--muted);white-space:nowrap;cursor:pointer" onclick="abrirDrawerCRM('${escapeHTML(c.nome.replace(/'/g,"\\'"))}')">Ver →</span>
+        </div>
+      </div>`;
+    }).join('')
+    :'<p style="color:var(--muted);padding:20px 0">Nenhum cliente encontrado com esses filtros.</p>';
+}
+
+let _drawerClienteAtivo=null;
+
+function abrirDrawerCRM(nome){
+  const map=buildClienteMap();
+  const c=map[nome];
+  if(!c) return;
+  _drawerClienteAtivo=nome;
+
+  const initials=nome.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  const sortedAgs=c.ags.slice().sort((a,b)=>b.data.localeCompare(a.data));
+  const total=c.ags.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+  const diasDesdeUltimo=sortedAgs[0]?Math.floor((new Date()-new Date(sortedAgs[0].data+'T00:00:00'))/(1000*60*60*24)):null;
+  const colabs=getColabs();
+
+  // Mesma classificação de status usada na lista — aplicada aqui só na cor
+  // do avatar, pra manter a mesma leitura visual entre lista e drawer.
+  const statusCliente = statusClienteCRM(diasDesdeUltimo, c.bloqueado);
+  const avatarEl = document.getElementById('drw-avatar');
+  avatarEl.textContent = initials;
+  avatarEl.className = 'drawer-avatar' + (statusCliente!=='ativo' ? ' st-'+statusCliente : '');
+
+  document.getElementById('drw-nome').textContent=c.nome;
+  document.getElementById('drw-meta').textContent=(c.wpp||'—')+' '+(c.email?'· '+c.email:'');
+
+  // Profissional preferido: quem mais atendeu esse cliente até agora.
+  // Importa porque, se esse colaborador sair do salão, esse cliente é
+  // candidato a risco de sair junto — vale saber de antemão.
+  const contagemColab = {};
+  c.ags.forEach(a=>{ if(a.colaboradorId!=null) contagemColab[a.colaboradorId] = (contagemColab[a.colaboradorId]||0)+1; });
+  let preferidoTxt = '—';
+  const idsComContagem = Object.keys(contagemColab);
+  if(idsComContagem.length){
+    const idPreferido = idsComContagem.reduce((best,id)=> contagemColab[id]>contagemColab[best] ? id : best, idsComContagem[0]);
+    const colabPreferido = colabs.find(x=>String(x.id)===String(idPreferido));
+    const qtd = contagemColab[idPreferido];
+    preferidoTxt = colabPreferido ? `${colabPreferido.nome} (${qtd}x)` : '—';
+  }
+
+  document.getElementById('drw-stats').innerHTML=[
+    {lbl:'Total de visitas', val:c.ags.length},
+    {lbl:'Gasto total', val:fmtBRL(total)},
+    {lbl:'Último atendimento', val:sortedAgs[0]?fmtData(sortedAgs[0].data):'—'},
+    {lbl:'Dias desde último', val:diasDesdeUltimo!==null?diasDesdeUltimo+'d':'—'},
+  ].map(s=>`<div class="drawer-stat"><div class="lbl">${s.lbl}</div><div class="val">${s.val}</div></div>`).join('')
+   + `<div class="drawer-stat" style="grid-column:1/-1"><div class="lbl">⭐ Profissional preferido</div><div class="val">${escapeHTML(preferidoTxt)}</div></div>`;
+
+  document.getElementById('drw-edit-nome').value=c.nome;
+  document.getElementById('drw-edit-wpp').value=c.wpp||'';
+  document.getElementById('drw-edit-email').value=c.email||'';
+  document.getElementById('drw-obs').value=c.obs||'';
+
+  document.getElementById('drw-historico').innerHTML=sortedAgs.length
+    ?sortedAgs.map(a=>{
+      const colab=colabs.find(x=>x.id===a.colaboradorId);
+      return `<div class="hist-row">
+        <div class="hist-date">${fmtData(a.data)}<br><span style="font-size:.7rem">${a.hora}</span></div>
+        <div class="hist-info">
+          <div class="hist-svc">${escapeHTML(a.servico)}</div>
+          <div class="hist-meta">${colab?escapeHTML(colab.nome):'—'} · ${fmtBRL(a.valor)} · ${pagLabel(a.pagamento)}</div>
+        </div>
+        ${badgeHTML(a.status)}
+      </div>`;
+    }).join('')
+    :'<p style="color:var(--muted);font-size:.84rem">Nenhum agendamento encontrado.</p>';
+
+  const btnBloquear=document.getElementById('btn-bloquear');
+  btnBloquear.textContent=c.bloqueado?'✅ Desbloquear cliente':'🚫 Bloquear cliente';
+
+  document.getElementById('drawer-overlay').classList.add('open');
+  document.getElementById('drawer-crm').classList.add('open');
+}
+
+function fecharDrawerCRM(){
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.getElementById('drawer-crm').classList.remove('open');
+  _drawerClienteAtivo=null;
+}
+
+function salvarEdicaoCliente(){
+  if(!_drawerClienteAtivo) return;
+  const novoNome=document.getElementById('drw-edit-nome').value.trim();
+  if(!novoNome){ toast('⚠️ O nome não pode ficar vazio.'); return; }
+  const edicoes=getCRMEdicoes();
+  edicoes[_drawerClienteAtivo]={
+    nome:novoNome,
+    wpp:document.getElementById('drw-edit-wpp').value.trim(),
+    email:document.getElementById('drw-edit-email').value.trim(),
+    obs:document.getElementById('drw-obs').value.trim(),
+  };
+  saveCRMEdicoes(edicoes);
+  toast('✅ Dados do cliente atualizados!');
+  renderCRM();
+  fecharDrawerCRM();
+}
+
+function salvarObservacaoCliente(){
+  if(!_drawerClienteAtivo) return;
+  const edicoes=getCRMEdicoes();
+  const map=buildClienteMap();
+  const c=map[_drawerClienteAtivo]||{};
+  edicoes[_drawerClienteAtivo]={
+    nome:c.nome||_drawerClienteAtivo,
+    wpp:c.wpp||'',
+    email:c.email||'',
+    obs:document.getElementById('drw-obs').value.trim(),
+  };
+  saveCRMEdicoes(edicoes);
+  toast('📝 Observação salva!');
+}
+
+function toggleBloquearCliente(){
+  if(!_drawerClienteAtivo) return;
+  const lista=getCRMBloqueados();
+  const idx=lista.indexOf(_drawerClienteAtivo);
+  if(idx>=0){ lista.splice(idx,1); toast('✅ Cliente desbloqueado.'); }
+  else{ lista.push(_drawerClienteAtivo); toast('🚫 Cliente bloqueado.'); }
+  saveCRMBloqueados(lista);
+  renderCRM();
+  fecharDrawerCRM();
+}
+
+function excluirClienteCRM(){
+  if(!_drawerClienteAtivo) return;
+  if(!confirm(`Excluir todos os dados de "${_drawerClienteAtivo}"? Os agendamentos relacionados serão removidos.`)) return;
+  const snap = snapshotChaves(['agendamentos','agendamentos_admin','crm_edicoes','crm_bloqueados']);
+  // Remove todos os agendamentos deste cliente
+  const todos=getAgendamentos().filter(a=>a.clienteNome===_drawerClienteAtivo);
+  todos.forEach(a=>deletarAgendamento(a.id));
+  // Remove de edições e bloqueados
+  const edicoes=getCRMEdicoes(); delete edicoes[_drawerClienteAtivo]; saveCRMEdicoes(edicoes);
+  const bloqueados=getCRMBloqueados().filter(n=>n!==_drawerClienteAtivo); saveCRMBloqueados(bloqueados);
+  fecharDrawerCRM();
+  renderCRM();
+  toastComDesfazer('🗑️ Cliente excluído.', ()=>{
+    restaurarSnapshot(snap);
+    renderCRM();
+  });
+}
+
+// ── FINANCEIRO ─────────────────────────────────────────────────────────────
+function renderFinanceiro(){
+  // Preenche selects
+  const mesEl=document.getElementById('fin-mes');
+  if(!mesEl.options.length){
+    const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const now=new Date();
+    for(let i=0;i<12;i++){
+      const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+      const val=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      const opt=document.createElement('option');
+      opt.value=val; opt.textContent=`${meses[d.getMonth()]} ${d.getFullYear()}`;
+      if(i===0) opt.selected=true;
+      mesEl.appendChild(opt);
+    }
+  }
+  populaFiltroColab('fin-colab-f');
+
+  const mes=mesEl.value;
+  const colabF=document.getElementById('fin-colab-f').value;
+  const colabs=getColabs();
+  let ags=getAgendamentos().filter(a=>a.data.startsWith(mes));
+  if(colabF) ags=ags.filter(a=>String(a.colaboradorId)===colabF);
+
+  const concluidos=ags.filter(a=>a.status==='concluido');
+  const receita=concluidos.reduce((s,a)=>s+a.valor,0);
+  const repasses=colabs.reduce((s,c)=>{
+    const rec=concluidos.filter(a=>a.colaboradorId===c.id).reduce((x,a)=>x+a.valor,0);
+    return s+rec*(c.comissao||0)/100;
+  },0);
+  const lucro=receita-repasses;
+  const ticketMedio=concluidos.length ? receita/concluidos.length : 0;
+  const cancelados=ags.filter(a=>a.status==='cancelado').length;
+  const taxaCancelamento=ags.length ? (cancelados/ags.length*100) : 0;
+
+  // ── Comparação com o mês anterior ────────────────────────────────────────
+  // Mesmo filtro de colaborador, um mês antes — pra dar contexto ao número
+  // bruto (R$1.165 não diz nada sozinho; "+12% vs mês passado" diz).
+  const [ay,am]=mes.split('-').map(Number);
+  const dtAnt=new Date(ay,am-2,1); // am já é 1-indexed; -2 pra voltar 1 mês
+  const mesAnt=`${dtAnt.getFullYear()}-${String(dtAnt.getMonth()+1).padStart(2,'0')}`;
+  let agsAnt=getAgendamentos().filter(a=>a.data.startsWith(mesAnt));
+  if(colabF) agsAnt=agsAnt.filter(a=>String(a.colaboradorId)===colabF);
+  const concluidosAnt=agsAnt.filter(a=>a.status==='concluido');
+  const receitaAnt=concluidosAnt.reduce((s,a)=>s+a.valor,0);
+  const repassesAnt=colabs.reduce((s,c)=>{
+    const rec=concluidosAnt.filter(a=>a.colaboradorId===c.id).reduce((x,a)=>x+a.valor,0);
+    return s+rec*(c.comissao||0)/100;
+  },0);
+  const lucroAnt=receitaAnt-repassesAnt;
+
+  function tendencia(atual, anterior){
+    if(anterior===0) return atual===0 ? '' : `<div class="kpi-trend up">▲ novo</div>`;
+    const delta=((atual-anterior)/anterior*100);
+    if(Math.abs(delta)<1) return `<div class="kpi-trend flat">● estável vs mês passado</div>`;
+    const cls = delta>0 ? 'up' : 'down';
+    const seta = delta>0 ? '▲' : '▼';
+    return `<div class="kpi-trend ${cls}">${seta} ${Math.abs(delta).toFixed(0)}% vs mês passado</div>`;
+  }
+
+  // KPIs Financeiros
+  document.getElementById('fin-kpi').innerHTML=[
+    {label:'Receita Total',value:fmtBRL(receita),accent:'var(--success)',trend:tendencia(receita,receitaAnt)},
+    {label:'Total Repasses',value:fmtBRL(repasses),accent:'var(--warn)',trend:tendencia(repasses,repassesAnt)},
+    {label:'Lucro Líquido',value:fmtBRL(lucro),accent:'var(--rose)',trend:tendencia(lucro,lucroAnt)},
+    {label:'Ticket Médio',value:fmtBRL(ticketMedio),accent:'var(--info)',trend:''},
+    {label:'Procedimentos',value:concluidos.length,accent:'var(--info)',trend:''},
+    {label:'Cancelamentos',value:`${cancelados} <span style="font-size:.6em;font-weight:600;color:var(--muted)">(${taxaCancelamento.toFixed(0)}%)</span>`,accent:'var(--danger)',trend:''},
+    {label:'Pendentes',value:ags.filter(a=>a.status==='pendente').length,accent:'var(--purple)',trend:''},
+  ].map(k=>`<div class="kpi" style="--accent:${k.accent}">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value">${k.value}</div>
+    ${k.trend||''}
+  </div>`).join('');
+
+  // Chart por dia
+  const [y,m]=mes.split('-').map(Number);
+  const diasNoMes=new Date(y,m,0).getDate();
+  const recDia=Array.from({length:diasNoMes},(_,i)=>{
+    const d=`${mes}-${String(i+1).padStart(2,'0')}`;
+    return concluidos.filter(a=>a.data===d).reduce((s,a)=>s+a.valor,0);
+  });
+  const maxD=Math.max(...recDia,1);
+  document.getElementById('chart-dias').innerHTML=recDia.map((v,i)=>`
+    <div class="chart-bar-col">
+      <div class="chart-bar-val">${v>0?fmtBRL(v).replace('R$\u00a0','R$'):''}</div>
+      <div class="chart-bar" style="height:${(v/maxD*140).toFixed(0)}px;background:${v>0?'var(--rose)':'var(--border)'}"></div>
+      <div class="chart-bar-label">${i+1}</div>
+    </div>`).join('');
+
+  // Status breakdown
+  const statuses=['concluido','confirmado','pendente','cancelado','remarcado'];
+  const total=ags.length||1;
+  document.getElementById('fin-status-list').innerHTML=statuses.map(s=>{
+    const n=ags.filter(a=>a.status===s).length;
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px">
+        <span>${statusLabel(s)}</span><span style="font-weight:600">${n} (${(n/total*100).toFixed(0)}%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(n/total*100).toFixed(0)}%;background:${statusColor(s)}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Formas de pagamento — mesmo recorte de mês/colaborador desta tela (o
+  // card do Dashboard não filtra por período, então esse aqui responde uma
+  // pergunta diferente: "como esse colaborador/mês específico foi pago?").
+  const ICONS_PAG = {pix:'⚡',credito:'💳',debito:'🏧',cartao:'💳',dinheiro:'💵',link:'🔗'};
+  const pagCount={};
+  concluidos.forEach(a=>{ pagCount[a.pagamento]=(pagCount[a.pagamento]||0)+1; });
+  const totalPag=Object.values(pagCount).reduce((s,n)=>s+n,0)||1;
+  const finPagEl=document.getElementById('fin-pagamentos');
+  if(!Object.keys(pagCount).length){
+    finPagEl.innerHTML=`<p style="color:var(--muted);font-size:.86rem;padding:8px 0">Nenhum atendimento concluído nesse período.</p>`;
+  } else {
+    finPagEl.innerHTML=Object.entries(pagCount).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:1.1rem">${ICONS_PAG[p]||'💰'}</span>
+        <div style="flex:1">
+          <div style="font-size:.88rem;font-weight:600">${pagLabel(p)}</div>
+          <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:${(n/totalPag*100).toFixed(0)}%;background:var(--success)"></div></div>
+        </div>
+        <span style="font-size:.82rem;font-weight:600;color:var(--muted)">${n}×</span>
+      </div>`).join('');
+  }
+
+  // Repasses por colab — ordenado por receita gerada (maior primeiro), com
+  // linha de total no rodapé.
+  const linhasColab = colabs.map(c=>{
+    const cAgs=concluidos.filter(a=>a.colaboradorId===c.id);
+    const rec=cAgs.reduce((s,a)=>s+a.valor,0);
+    const rep=rec*(c.comissao||0)/100;
+    return {c, atendimentos:cAgs.length, rec, rep, lucro:rec-rep};
+  }).sort((a,b)=>b.rec-a.rec);
+
+  document.getElementById('tb-repasses').innerHTML=linhasColab.map(({c,atendimentos,rec,rep,lucro})=>`<tr>
+      <td><strong>${escapeHTML(c.nome)}</strong></td>
+      <td>${atendimentos}</td>
+      <td>${fmtBRL(rec)}</td>
+      <td>${c.comissao||0}%</td>
+      <td style="color:var(--warn);font-weight:600">${fmtBRL(rep)}</td>
+      <td style="color:var(--success);font-weight:600">${fmtBRL(lucro)}</td>
+    </tr>`).join('');
+
+  const totAtend = linhasColab.reduce((s,l)=>s+l.atendimentos,0);
+  const totRec   = linhasColab.reduce((s,l)=>s+l.rec,0);
+  const totRep   = linhasColab.reduce((s,l)=>s+l.rep,0);
+  const totLucro = linhasColab.reduce((s,l)=>s+l.lucro,0);
+  document.getElementById('tf-repasses').innerHTML = `<tr>
+      <td>TOTAL</td>
+      <td>${totAtend}</td>
+      <td>${fmtBRL(totRec)}</td>
+      <td>—</td>
+      <td style="color:var(--warn)">${fmtBRL(totRep)}</td>
+      <td style="color:var(--success)">${fmtBRL(totLucro)}</td>
+    </tr>`;
+}
+
+// ── EXPORTAÇÃO EXCEL ───────────────────────────────────────────────────────
+/*
+  Gera um arquivo .xlsx com 3 abas usando a biblioteca SheetJS (carregada via CDN).
+  Aba 1 — KPIs do período (receita, repasses, lucro, contagens)
+  Aba 2 — Agendamentos detalhados (uma linha por serviço)
+  Aba 3 — Repasses por colaborador
+
+  Parâmetro `tudo`:
+    true  → usa todos os agendamentos sem filtro de mês/colaborador
+    false → usa apenas os dados do filtro ativo (mês + colaborador selecionado)
+*/
+// Exporta exatamente a lista de clientes que está na tela (respeitando
+// busca, filtros e ordenação atuais) — não a base inteira, pra bater com
+// o que o admin está vendo e evitar confusão ("por que exportou gente que
+// eu tinha filtrado?").
+let _crmClientesFiltrados = [];
+function exportarClientesCRM(){
+  if(typeof XLSX === 'undefined'){
+    toast('⚠️ Aguarde o carregamento da biblioteca e tente novamente.');
+    return;
+  }
+  if(!_crmClientesFiltrados.length){
+    toast('⚠️ Nenhum cliente para exportar com os filtros atuais.');
+    return;
+  }
+
+  const cabecalho = ['Nome','WhatsApp','E-mail','Status','Visitas','Gasto Total (R$)','Última Visita','Dias Sem Voltar'];
+  const linhas = _crmClientesFiltrados.map(c => [
+    c.nome,
+    c.wpp || '—',
+    c.email || '—',
+    STATUS_CRM_INFO[c.status]?.label.replace(/^[^\s]+\s/,'') || c.status,
+    c.ags.length,
+    c.totalGasto,
+    c.ultimaData ? fmtData(c.ultimaData) : '—',
+    c.diasSemVoltar ?? '—',
+  ]);
+
+  const ws = XLSX.utils.aoa_to_sheet([cabecalho, ...linhas]);
+  linhas.forEach((_,i) => {
+    const cell = ws[XLSX.utils.encode_cell({r:i+1, c:5})];
+    if(cell && typeof cell.v==='number'){ cell.t='n'; cell.z='R$ #,##0.00'; }
+  });
+  ws['!cols'] = [{wch:26},{wch:16},{wch:26},{wch:12},{wch:9},{wch:16},{wch:14},{wch:14}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Clientes');
+
+  const nomeArquivo = `tapph_clientes_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, nomeArquivo);
+  toast(`📊 "${nomeArquivo}" exportado com ${linhas.length} cliente(s)!`);
+}
+
+function exportarExcel(tudo){
+  // Garante que o SheetJS está carregado
+  if(typeof XLSX === 'undefined'){
+    toast('⚠️ Aguarde o carregamento da biblioteca e tente novamente.');
+    return;
+  }
+
+  const colabs  = getColabs();
+  const mesEl   = document.getElementById('fin-mes');
+  const mes     = mesEl?.value || new Date().toISOString().slice(0,7);
+  const colabF  = document.getElementById('fin-colab-f')?.value || '';
+  const mesLabel= mesEl?.options[mesEl.selectedIndex]?.text || mes;
+
+  // ── dados brutos ──────────────────────────────────────────────────────────
+  let ags = getAgendamentos();
+  if(!tudo){
+    ags = ags.filter(a => a.data.startsWith(mes));
+    if(colabF) ags = ags.filter(a => String(a.colaboradorId) === colabF);
+  }
+  ags = ags.sort((a,b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
+
+  const concluidos = ags.filter(a => a.status === 'concluido');
+  const receita    = concluidos.reduce((s,a) => s+a.valor, 0);
+  const repasses   = colabs.reduce((s,c) => {
+    const rec = concluidos.filter(a => a.colaboradorId===c.id).reduce((x,a) => x+a.valor, 0);
+    return s + rec*(c.comissao||0)/100;
+  }, 0);
+
+  // ── ABA 1: KPIs ──────────────────────────────────────────────────────────
+  const periodo = tudo ? 'Todos os períodos' : (colabF ? `${mesLabel} — ${colabs.find(c=>String(c.id)===colabF)?.nome||''}` : mesLabel);
+  const dadosKpi = [
+    ['Relatório Financeiro — TAPPH', '', '', ''],
+    ['Período', periodo, '', ''],
+    ['Gerado em', new Date().toLocaleString('pt-BR'), '', ''],
+    ['', '', '', ''],
+    ['INDICADOR', 'VALOR', '', ''],
+    ['Receita Total (concluídos)', receita, '', ''],
+    ['Total de Repasses', repasses, '', ''],
+    ['Lucro Líquido', receita - repasses, '', ''],
+    ['Total de Agendamentos', ags.length, '', ''],
+    ['Procedimentos Concluídos', concluidos.length, '', ''],
+    ['Confirmados', ags.filter(a=>a.status==='confirmado').length, '', ''],
+    ['Pendentes', ags.filter(a=>a.status==='pendente').length, '', ''],
+    ['Cancelamentos', ags.filter(a=>a.status==='cancelado').length, '', ''],
+    ['Remarcados', ags.filter(a=>a.status==='remarcado').length, '', ''],
+  ];
+  const wsKpi = XLSX.utils.aoa_to_sheet(dadosKpi);
+  // Formata valores monetários
+  [5,6,7].forEach(row => {
+    const cell = wsKpi[XLSX.utils.encode_cell({r:row, c:1})];
+    if(cell){ cell.t='n'; cell.z='R$ #,##0.00'; }
+  });
+  wsKpi['!cols'] = [{wch:32},{wch:22},{wch:10},{wch:10}];
+
+  // ── ABA 2: Agendamentos ───────────────────────────────────────────────────
+  const cabecalho = ['Data','Hora','Cliente','WhatsApp','Profissional','Serviço','Valor (R$)','Pagamento','Status'];
+  const linhasAgs = ags.map(a => {
+    const c = colabs.find(x => x.id === a.colaboradorId);
+    return [
+      a.data,
+      a.hora,
+      a.clienteNome || '—',
+      a.clienteWpp  || '—',
+      c ? c.nome : (a.colaboradorNomeOriginal || '—'),
+      a.servico,
+      a.valor,
+      pagLabel(a.pagamento),
+      statusLabel(a.status),
+    ];
+  });
+  const wsAgs = XLSX.utils.aoa_to_sheet([cabecalho, ...linhasAgs]);
+  // Formata coluna de valor
+  linhasAgs.forEach((_,i) => {
+    const cell = wsAgs[XLSX.utils.encode_cell({r:i+1, c:6})];
+    if(cell){ cell.t='n'; cell.z='R$ #,##0.00'; }
+  });
+  wsAgs['!cols'] = [{wch:12},{wch:8},{wch:24},{wch:16},{wch:20},{wch:28},{wch:14},{wch:18},{wch:14}];
+
+  // ── ABA 3: Repasses ───────────────────────────────────────────────────────
+  const cabRep = ['Colaborador','Atendimentos','Receita Gerada (R$)','Comissão %','Repasse (R$)','Lucro Salão (R$)'];
+  const linhasRep = colabs.map(c => {
+    const cAgs = concluidos.filter(a => a.colaboradorId === c.id);
+    const rec  = cAgs.reduce((s,a) => s+a.valor, 0);
+    const rep  = rec*(c.comissao||0)/100;
+    return [c.nome, cAgs.length, rec, c.comissao||0, rep, rec-rep];
+  });
+  // Linha de totais
+  const totRec = linhasRep.reduce((s,r)=>s+r[2],0);
+  const totRep = linhasRep.reduce((s,r)=>s+r[4],0);
+  linhasRep.push(['TOTAL', concluidos.length, totRec, '', totRep, totRec-totRep]);
+
+  const wsRep = XLSX.utils.aoa_to_sheet([cabRep, ...linhasRep]);
+  [2,4,5].forEach(col => {
+    linhasRep.forEach((_,i) => {
+      const cell = wsRep[XLSX.utils.encode_cell({r:i+1, c:col})];
+      if(cell && typeof cell.v==='number'){ cell.t='n'; cell.z='R$ #,##0.00'; }
+    });
+  });
+  wsRep['!cols'] = [{wch:24},{wch:16},{wch:20},{wch:14},{wch:16},{wch:16}];
+
+  // ── Monta e baixa o arquivo ───────────────────────────────────────────────
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsKpi, 'KPIs');
+  XLSX.utils.book_append_sheet(wb, wsAgs, 'Agendamentos');
+  XLSX.utils.book_append_sheet(wb, wsRep, 'Repasses');
+
+  const nomeArquivo = tudo
+    ? `tapph_relatorio_completo_${new Date().toISOString().slice(0,10)}.xlsx`
+    : `tapph_${mes}${colabF?'_'+colabs.find(c=>String(c.id)===colabF)?.nome.split(' ')[0].toLowerCase():''}_.xlsx`;
+
+  XLSX.writeFile(wb, nomeArquivo);
+  toast(`📊 Relatório "${nomeArquivo}" exportado com sucesso!`);
+}
+
+// ── VIEW TOGGLE & KANBAN ────────────────────────────────────────────────────
+let viewAg   = 'kanban';  // 'lista' | 'kanban' — usado só na tela Agendamentos
+
+const KANBAN_COLS = [
+  { status:'pendente',   label:'Pendente',   cor:'var(--warn)' },
+  { status:'confirmado', label:'Confirmado', cor:'var(--info)' },
+  { status:'concluido',  label:'Concluído',  cor:'var(--success)' },
+  { status:'remarcado',  label:'Remarcado',  cor:'var(--purple)' },
+  { status:'cancelado',  label:'Cancelado',  cor:'var(--danger)' },
+];
+
+function setViewAg(v){
+  viewAg = v;
+  document.getElementById('ag-btn-lista').classList.toggle('active', v==='lista');
+  document.getElementById('ag-btn-kanban').classList.toggle('active', v==='kanban');
+  document.getElementById('ag-lista-wrap').style.display  = v==='lista'  ? '' : 'none';
+  document.getElementById('ag-kanban-wrap').style.display = v==='kanban' ? '' : 'none';
+  renderAgendamentos();
+}
+
+// Monta o HTML de uma coluna kanban dado um array de grupos de agendamento
+function kanbanColHTML(col, grupos){
+  const colabs = getColabs();
+  const cards = grupos.map(g => {
+    const c = colabs.find(x => x.id === g.colaboradorId);
+    const svcTexto = g.servicos.length > 1
+      ? `${g.servicos.length} serviços`
+      : escapeHTML(g.servicos[0]?.nome || '—');
+    const iniciais = g.clienteNome.trim().split(/\s+/).slice(0,2).map(p=>p[0].toUpperCase()).join('');
+    return `
+      <div class="kanban-card" draggable="true"
+           data-id="${g.ids[0]}" data-status="${g.status}"
+           data-ids="${g.ids.join(',')}"
+           ondragstart="onDragStart(event)"
+           onclick="openDetAg(${g.ids[0]})">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
+          <div style="width:30px;height:30px;border-radius:50%;background:${col.cor}22;
+                      color:${col.cor};font-size:.72rem;font-weight:800;
+                      display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            ${iniciais}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="kc-cliente">${escapeHTML(g.clienteNome)}</div>
+          </div>
+        </div>
+        <div class="kc-svc">${svcTexto}${c?' · <strong style="color:var(--charcoal)">'+escapeHTML(c.nome)+'</strong>':''}</div>
+        <div class="kc-foot">
+          <span class="kc-hora">📅 ${fmtData(g.data)} ${g.hora}</span>
+          <span class="kc-valor">${fmtBRL(g.valorTotal)}</span>
+        </div>
+        <select class="kc-status-select" onclick="event.stopPropagation()" onchange="event.stopPropagation();mudarStatusGrupo([${g.ids.join(',')}],this.value)" title="Mudar status (funciona também sem arrastar — útil no celular)">
+          ${KANBAN_COLS.map(k=>`<option value="${k.status}" ${k.status===g.status?'selected':''}>${k.label}</option>`).join('')}
+        </select>
+      </div>`;
+  }).join('') || `<div class="kanban-empty">Solte aqui</div>`;
+
+  return `
+    <div class="kanban-col" id="kcol-${col.status}"
+         style="border-left-color:${col.cor}"
+         ondragover="onDragOver(event)"
+         ondrop="onDrop(event,'${col.status}')"
+         ondragleave="onDragLeave(event)">
+      <div class="kanban-col-head">
+        <span class="kanban-col-title">${col.label}</span>
+        <span class="kanban-count">${grupos.length}</span>
+      </div>
+      <div class="kanban-cards">${cards}</div>
+    </div>`;
+}
+
+// Renderiza kanban de agendamentos (todos ou filtrados)
+function renderKanbanAg(lista){
+  const grupos = agruparAgendamentos(lista);
+  document.getElementById('ag-kanban-cols').innerHTML =
+    KANBAN_COLS.map(col =>
+      kanbanColHTML(col, grupos.filter(g => g.status === col.status))
+    ).join('');
+  initDragDrop('ag-kanban-cols');
+}
+
+// ── DRAG AND DROP ────────────────────────────────────────────────────────────
+let dragIds = [];  // ids das linhas do grupo sendo arrastado
+
+function initDragDrop(wrapId){
+  // já configurado via atributos ondragstart/ondragover/ondrop no HTML
+}
+
+function onDragStart(e){
+  const card = e.currentTarget;
+  dragIds = card.dataset.ids.split(',').map(Number);
+  card.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', card.dataset.ids);
+}
+
+function onDragOver(e){
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onDragLeave(e){
+  e.currentTarget.classList.remove('drag-over');
+}
+
+// Muda o status de um grupo de agendamentos (todas as linhas de um
+// atendimento multi-serviço juntas). Compartilhada entre o drag-and-drop
+// (mouse) e o <select> de status em cada card (funciona por toque, já que
+// HTML5 drag-and-drop nativo não funciona em celular/tablet).
+function mudarStatusGrupo(ids, novoStatus){
+  if(!ids || !ids.length) return;
+  const todosAgs = getAgendamentos();
+  ids.forEach(id => {
+    const ag = todosAgs.find(a => a.id === id);
+    if(ag && ag.status !== novoStatus){
+      salvarAgendamento({ ...ag, status: novoStatus });
+    }
+  });
+  if(viewAg === 'kanban') renderAgendamentos();
+  toast(`✅ Status atualizado para "${statusLabel(novoStatus)}"`);
+}
+
+function onDrop(e, novoStatus){
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  document.querySelectorAll('.kanban-card.dragging').forEach(el => el.classList.remove('dragging'));
+  if(!dragIds.length) return;
+  mudarStatusGrupo(dragIds, novoStatus);
+  dragIds = [];
+}
+
+// ── SIDEBAR TOGGLE ─────────────────────────────────────────────────────────
+function toggleSidebar(){
+  const aside  = document.querySelector('aside');
+  const btn    = document.getElementById('sidebar-toggle-btn');
+  const collapsed = aside.classList.toggle('collapsed');
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  btn.textContent = collapsed ? '▶' : '◀';
+  btn.title = collapsed ? 'Expandir menu' : 'Recolher menu';
+  // Persiste preferência
+  try{ localStorage.setItem('sidebar_collapsed', collapsed ? '1' : '0'); }catch(e){}
+}
+
+// Restaura estado da sidebar ao carregar
+(function restaurarSidebar(){
+  try{
+    if(localStorage.getItem('sidebar_collapsed') === '1'){
+      const aside = document.querySelector('aside');
+      const btn   = document.getElementById('sidebar-toggle-btn');
+      aside.classList.add('collapsed');
+      document.body.classList.add('sidebar-collapsed');
+      if(btn){ btn.textContent = '▶'; btn.title = 'Expandir menu'; }
+    }
+  }catch(e){}
+})();
+
+// ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────
+function toggleSettingsMenu(){
+  document.getElementById('settingsMenu').classList.toggle('open');
+}
+// Fecha o menu ao clicar fora dele
+document.addEventListener('click', function(e){
+  const btn  = document.getElementById('btnSettings');
+  const menu = document.getElementById('settingsMenu');
+  if(menu && menu.classList.contains('open') && !btn.contains(e.target) && !menu.contains(e.target)){
+    menu.classList.remove('open');
+  }
+});
+
+function setTema(tema){
+  if(tema === 'dark'){
+    document.documentElement.setAttribute('data-theme','dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try{ localStorage.setItem('tapph_theme', tema); }catch(e){}
+  atualizarMenuTema();
+}
+
+function atualizarMenuTema(){
+  const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  document.getElementById('opt-light').classList.toggle('active', atual === 'light');
+  document.getElementById('opt-dark').classList.toggle('active', atual === 'dark');
+}
+atualizarMenuTema();
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>

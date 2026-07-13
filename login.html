@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>TAPPH — Acesso</title>
+  <script>
+    (function(){
+      try{
+        if(localStorage.getItem('tapph_theme') === 'dark'){
+          document.documentElement.setAttribute('data-theme','dark');
+        }
+      }catch(e){}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rose:#C9847A; --rose-dark:#A8665D; --blush:#F5EAE7;
+      --cream:#FBF8F6; --charcoal:#2C2420; --muted:#8A7570;
+      --border:#E8D8D4; --white:#fff;
+      /* Texto sobre superfícies coloridas (sempre branco) e o fundo do
+         "hero" animado atrás do card — nenhum dos dois troca com o tema,
+         então ficam de fora do bloco [data-theme="dark"]. */
+      --on-color:#fff; --chrome-bg:#2C2420;
+    }
+    [data-theme="dark"]{
+      --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
+      --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+    }
+    [data-theme="dark"] .login-box{background:rgba(38,32,28,.97)}
+    [data-theme="dark"] .err{background:#331D1B;color:#E08579}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'DM Sans',sans-serif;background:var(--chrome-bg);min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+
+    /* animated background */
+    .bg-orbs{position:absolute;inset:0;pointer-events:none}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18}
+    .orb1{width:500px;height:500px;background:var(--rose);top:-100px;left:-100px;animation:float1 12s ease-in-out infinite}
+    .orb2{width:400px;height:400px;background:#8B5CF6;bottom:-80px;right:-80px;animation:float2 15s ease-in-out infinite}
+    .orb3{width:300px;height:300px;background:#5A8A70;top:50%;left:55%;animation:float3 10s ease-in-out infinite}
+    @keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,30px)}}
+    @keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,-40px)}}
+    @keyframes float3{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,-20px)}}
+
+    .login-box{
+      position:relative;z-index:10;
+      background:rgba(251,248,246,.97);
+      border-radius:20px;
+      padding:48px 44px 44px;
+      width:100%;max-width:420px;
+      box-shadow:0 24px 80px rgba(0,0,0,.35);
+    }
+    .logo{text-align:center;margin-bottom:36px}
+    .logo h1{font-family:'Fraunces',serif;font-size:2.2rem;color:var(--charcoal);letter-spacing:.04em}
+    .logo h1 span{color:var(--rose)}
+    .logo p{font-size:.75rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+
+    .tab-row{display:flex;gap:0;margin-bottom:28px;background:var(--blush);border-radius:10px;padding:4px}
+    .tab{flex:1;padding:9px;text-align:center;font-size:.82rem;font-weight:600;border-radius:7px;cursor:pointer;color:var(--muted);transition:all .2s}
+    .tab.active{background:var(--white);color:var(--charcoal);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+    .field{margin-bottom:16px}
+    .field label{display:block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+    .field input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.92rem;color:var(--charcoal);background:var(--cream);outline:none;transition:border-color .2s}
+    .field input:focus{border-color:var(--rose);background:var(--white)}
+
+    .btn-login{width:100%;padding:13px;background:var(--rose);color:var(--on-color);border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:background .2s;margin-top:4px;letter-spacing:.02em}
+    .btn-login:hover{background:var(--rose-dark)}
+
+    .hint{margin-top:20px;padding:14px;background:var(--blush);border-radius:9px;font-size:.78rem;color:var(--muted);line-height:1.6}
+    .hint strong{color:var(--charcoal)}
+
+    .public-link{text-align:center;margin-top:22px}
+    .public-link a{font-size:.82rem;color:var(--rose);text-decoration:none;font-weight:600}
+    .public-link a:hover{text-decoration:underline}
+
+    .err{background:#FAEAEA;color:#B85A50;padding:10px 14px;border-radius:8px;font-size:.82rem;margin-bottom:14px;display:none}
+
+    @media(max-width:640px){
+      input{font-size:16px!important}
+      body{padding:16px}
+      .login-box{padding:36px 26px 30px}
+      .logo h1{font-size:1.9rem}
+      .icon-btn{top:16px;right:16px;width:36px;height:36px}
+      .settings-menu{top:60px;right:16px;min-width:170px}
+    }
+
+    /* ── CONFIGURAÇÕES / TEMA ── */
+    .icon-btn{
+      position:fixed;top:24px;right:24px;z-index:20;
+      width:40px;height:40px;border-radius:50%;
+      background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+      color:var(--on-color);display:flex;align-items:center;justify-content:center;
+      font-size:1.05rem;cursor:pointer;transition:.15s;
+    }
+    .icon-btn:hover{background:rgba(255,255,255,.2)}
+    .settings-menu{
+      position:fixed;top:70px;right:24px;background:var(--white);
+      border:1px solid var(--border);border-radius:12px;
+      box-shadow:0 12px 40px rgba(0,0,0,.3);padding:8px;min-width:190px;
+      z-index:20;display:none;
+    }
+    .settings-menu.open{display:block}
+    .settings-menu-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:6px 10px 8px}
+    .settings-opt{
+      display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+      padding:9px 10px;border:none;background:none;border-radius:8px;cursor:pointer;
+      font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:500;color:var(--charcoal);
+      transition:.15s;
+    }
+    .settings-opt:hover{background:var(--cream)}
+    .settings-opt.active{background:var(--blush);color:var(--rose-dark);font-weight:700}
+    .settings-opt .check{margin-left:auto;font-size:.8rem;opacity:0;color:var(--rose)}
+    .settings-opt.active .check{opacity:1}
+  </style>
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
+<div class="settings-menu" id="settingsMenu">
+  <div class="settings-menu-title">Tema</div>
+  <button class="settings-opt" id="opt-light" onclick="setTema('light')">
+    <span>☀️</span><span>Claro</span><span class="check">✓</span>
+  </button>
+  <button class="settings-opt" id="opt-dark" onclick="setTema('dark')">
+    <span>🌙</span><span>Escuro</span><span class="check">✓</span>
+  </button>
+</div>
+
+<div class="login-box">
+  <div class="logo">
+    <h1><span>TAPPH</span></h1>
+    <p>Gestão para Salões e Estúdios</p>
+  </div>
+
+  <div class="tab-row">
+    <div class="tab active" onclick="setTab('admin')">Administrador</div>
+    <div class="tab" onclick="setTab('colab')">Colaborador</div>
+  </div>
+
+  <div class="err" id="err">Usuário ou senha incorretos.</div>
+
+  <div class="field">
+    <label>E-mail</label>
+    <input type="email" id="email" placeholder="admin@taph.com" />
+  </div>
+  <div class="field">
+    <label>Senha</label>
+    <input type="password" id="senha" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()" />
+  </div>
+  <button class="btn-login" onclick="login()">Entrar</button>
+
+  <div class="hint">
+    <strong>Demo:</strong> use qualquer e-mail e senha para entrar.<br>
+    Admin: acesso total · Colaborador: agenda pessoal
+  </div>
+
+  <div class="public-link">
+    <a href="agendamento.html">→ Ver portal de agendamento (visão do cliente)</a>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+let currentTab = 'admin';
+function setTab(t) {
+  currentTab = t;
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',(t==='admin'&&i===0)||(t==='colab'&&i===1)));
+  document.getElementById('email').placeholder = t==='admin' ? 'admin@taph.com' : 'colaborador@taph.com';
+}
+function login() {
+  const email = document.getElementById('email').value.trim();
+  const senha = document.getElementById('senha').value;
+  if (!email || !senha) { document.getElementById('err').style.display='block'; return; }
+  document.getElementById('err').style.display='none';
+  // Demo: qualquer credencial funciona
+  DB.set('tapph_session', { role: currentTab, email });
+  window.location.href = currentTab === 'admin' ? 'admin.html' : 'colab.html';
+}
+
+// ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────
+function toggleSettingsMenu(){
+  document.getElementById('settingsMenu').classList.toggle('open');
+}
+document.addEventListener('click', function(e){
+  const btn  = document.getElementById('btnSettings');
+  const menu = document.getElementById('settingsMenu');
+  if(menu && menu.classList.contains('open') && !btn.contains(e.target) && !menu.contains(e.target)){
+    menu.classList.remove('open');
+  }
+});
+
+function setTema(tema){
+  if(tema === 'dark'){
+    document.documentElement.setAttribute('data-theme','dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try{ localStorage.setItem('tapph_theme', tema); }catch(e){}
+  atualizarMenuTema();
+}
+
+function atualizarMenuTema(){
+  const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  document.getElementById('opt-light').classList.toggle('active', atual === 'light');
+  document.getElementById('opt-dark').classList.toggle('active', atual === 'dark');
+}
+atualizarMenuTema();
+</script>
+</body>
+</html>

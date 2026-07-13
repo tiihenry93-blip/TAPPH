@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Colaboradores — TAPPH</title>
+  <script>
+    (function(){
+      try{
+        if(localStorage.getItem('tapph_theme') === 'dark'){
+          document.documentElement.setAttribute('data-theme','dark');
+        }
+      }catch(e){}
+    })();
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+    :root {
+      --rose:      #C9847A;
+      --rose-dark: #A8665D;
+      --blush:     #F5EAE7;
+      --cream:     #FBF8F6;
+      --charcoal:  #2C2420;
+      --muted:     #8A7570;
+      --border:    #E8D8D4;
+      --white:     #FFFFFF;
+      --success:   #5A8A70;
+      --danger:    #B85A50;
+      /* Texto sobre superfícies coloridas (sempre branco, nos dois temas) e
+         fundo do "chrome" fixo (header, toast) — essas duas não entram no
+         bloco [data-theme="dark"] porque não devem trocar de tom junto com
+         o resto. */
+      --on-color:  #fff;
+      --chrome-bg: #2C2420;
+    }
+
+    /* ── TEMA ESCURO ── */
+    [data-theme="dark"]{
+      --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
+      --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+    }
+    [data-theme="dark"] .modal{box-shadow:0 16px 60px rgba(0,0,0,.5)}
+    [data-theme="dark"] .tag-price{background:#1C2E22}
+    [data-theme="dark"] .btn-del{background:#331D1B}
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--charcoal);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ───────────────────────────────────────── */
+    header {
+      background: var(--chrome-bg);
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.8rem;
+      color: var(--on-color);
+      letter-spacing: 0.04em;
+    }
+    header h1 span { color: var(--rose); }
+    header p { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+
+    /* ── LAYOUT ───────────────────────────────────────── */
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* ── CARD ─────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 28px 32px;
+    }
+    .card-title {
+      font-family: 'Fraunces', serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--rose);
+      flex-shrink: 0;
+    }
+
+    /* ── FORM ─────────────────────────────────────────── */
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="date"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--charcoal);
+      background: var(--cream);
+      transition: border-color .2s;
+      outline: none;
+    }
+    input:focus { border-color: var(--rose); background: var(--white); }
+
+    /* ── ESPECIALIDADES ───────────────────────────────── */
+    .especialidades-grid { display: grid; gap: 10px; }
+    .grupo {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .grupo-header {
+      background: var(--blush);
+      padding: 8px 14px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--rose-dark);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    .grupo-header .arrow { transition: transform .2s; }
+    .grupo-header.open .arrow { transform: rotate(180deg); }
+    .grupo-body {
+      padding: 10px 14px 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .grupo-body.hidden { display: none; }
+
+    /* ── LINHA DE ESPECIALIDADE COM VALOR ─────────────── */
+    .esp-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .check-item input[type="checkbox"] {
+      width: 15px; height: 15px;
+      accent-color: var(--rose);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* campo de preço — aparece só quando marcado */
+    .price-wrap {
+      display: none;
+      align-items: center;
+      gap: 2px;
+    }
+    .price-wrap.visible { display: flex; }
+    .price-prefix {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .price-input {
+      width: 80px;
+      padding: 4px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      color: var(--charcoal);
+      background: var(--cream);
+      text-align: right;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .price-input:focus { border-color: var(--rose); background: var(--white); }
+
+    /* ── BUTTONS ──────────────────────────────────────── */
+    .btn-row { display: flex; gap: 10px; margin-top: 22px; }
+    .btn {
+      flex: 1;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-primary { background: var(--rose); color: var(--on-color); }
+    .btn-primary:hover { background: var(--rose-dark); }
+    .btn-secondary { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--muted); color: var(--charcoal); }
+
+    /* ── SEARCH ───────────────────────────────────────── */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      background: var(--white);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-bar input:focus { border-color: var(--rose); }
+
+    /* ── TABLE ────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    thead tr { border-bottom: 2px solid var(--border); }
+    th {
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:hover { background: var(--cream); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* tags de especialidade na tabela */
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: var(--blush);
+      color: var(--rose-dark);
+      font-weight: 500;
+    }
+    .tag-price {
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: #EDF5F0;
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .action-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: all .15s;
+    }
+    .btn-edit { background: var(--blush); color: var(--rose-dark); }
+    .btn-edit:hover { background: var(--rose); color: var(--on-color); }
+    .btn-del { background: #FAEAEA; color: var(--danger); margin-left: 5px; }
+    .btn-del:hover { background: var(--danger); color: var(--on-color); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.88rem; }
+
+    .badge {
+      display: inline-block;
+      background: var(--rose);
+      color: var(--on-color);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: 8px;
+    }
+
+    /* ── CONFIGURAÇÕES / TEMA ── */
+    .icon-btn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:var(--on-color);display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;transition:.15s;flex-shrink:0}
+    .icon-btn:hover{background:rgba(255,255,255,.2)}
+    .settings-menu{
+      position:absolute;top:calc(100% + 10px);right:0;background:var(--white);
+      border:1px solid var(--border);border-radius:12px;
+      box-shadow:0 12px 40px rgba(0,0,0,.16);padding:8px;min-width:190px;
+      z-index:400;display:none;
+    }
+    .settings-menu.open{display:block}
+    .settings-menu-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:6px 10px 8px}
+    .settings-opt{
+      display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+      padding:9px 10px;border:none;background:none;border-radius:8px;cursor:pointer;
+      font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:500;color:var(--charcoal);
+      transition:.15s;
+    }
+    .settings-opt:hover{background:var(--cream)}
+    .settings-opt.active{background:var(--blush);color:var(--rose-dark);font-weight:700}
+    .settings-opt .check{margin-left:auto;font-size:.8rem;opacity:0;color:var(--rose)}
+    .settings-opt.active .check{opacity:1}
+
+    /* ── MODAL DE SERVIÇOS ────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(44,36,32,.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 28px 32px;
+      max-width: 520px;
+      width: 92%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 40px rgba(0,0,0,.18);
+    }
+    .modal h2 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.25rem;
+      margin-bottom: 4px;
+    }
+    .modal .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .modal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      gap: 12px;
+    }
+    .modal-row:last-child { border-bottom: none; }
+    .modal-row .svc-name { flex: 1; }
+    .modal-row .svc-price {
+      font-weight: 600;
+      color: var(--success);
+      white-space: nowrap;
+    }
+    .modal-close {
+      margin-top: 20px;
+      width: 100%;
+      padding: 10px;
+      background: var(--blush);
+      color: var(--rose-dark);
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .modal-close:hover { background: var(--rose); color: var(--on-color); }
+
+    /* ── TOAST ────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px; right: 28px;
+      background: var(--chrome-bg);
+      color: var(--on-color);
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all .3s;
+      pointer-events: none;
+      z-index: 9999;
+      border-left: 4px solid var(--rose);
+    }
+    #toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      input,select,textarea{font-size:16px!important}
+      .action-btn{padding:9px 14px;min-height:36px}
+      .icon-btn{width:40px;height:40px}
+      header { padding: 16px 20px }
+      header h1 { font-size: 1.4rem }
+      .container { padding: 24px 16px; gap: 20px }
+      .card { padding: 20px 18px 24px }
+      table { font-size: .78rem }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><span>TAPPH</span></h1>
+    <p>Gestão de Colaboradores</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px">
+    <button
+      onclick="history.length > 1 ? history.back() : window.location.href='admin.html'"
+      style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;
+             padding:8px 16px;border-radius:8px;font-family:'DM Sans',sans-serif;
+             font-size:.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;
+             transition:.15s"
+      onmouseover="this.style.background='rgba(255,255,255,.2)'"
+      onmouseout="this.style.background='rgba(255,255,255,.1)'">
+      ← Voltar
+    </button>
+    <p id="total-badge" style="font-size:.82rem;color:var(--rose);font-weight:600;"></p>
+    <div style="position:relative">
+      <button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
+      <div class="settings-menu" id="settingsMenu">
+        <div class="settings-menu-title">Tema</div>
+        <button class="settings-opt" id="opt-light" onclick="setTema('light')">
+          <span>☀️</span><span>Claro</span><span class="check">✓</span>
+        </button>
+        <button class="settings-opt" id="opt-dark" onclick="setTema('dark')">
+          <span>🌙</span><span>Escuro</span><span class="check">✓</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── FORMULÁRIO ──────────────────────────── -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> <span id="form-title">Novo Colaborador</span></div>
+
+    <div class="field">
+      <label>Nome completo *</label>
+      <input type="text" id="nome" placeholder="Ex: Ana Paula Sousa" />
+    </div>
+    <div class="field">
+      <label>E-mail</label>
+      <input type="email" id="email" placeholder="colaborador@email.com" />
+    </div>
+    <div class="field">
+      <label>WhatsApp</label>
+      <input type="text" id="whatsapp" placeholder="(11) 9 9999-9999" maxlength="16" />
+    </div>
+    <div class="field">
+      <label>Data de Admissão *</label>
+      <input type="date" id="admissao" />
+    </div>
+    <div class="field">
+      <label>Comissão (%)</label>
+      <input type="number" id="comissao" min="0" max="100" placeholder="Ex: 40" />
+    </div>
+
+    <div class="field" style="margin-top:20px;">
+      <label style="margin-bottom:4px;">Especialidades &amp; Valores</label>
+      <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;">
+        Marque o serviço e informe o valor cobrado pelo colaborador.
+      </p>
+      <div class="especialidades-grid" id="especialidades-container"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="salvar()">Salvar Colaborador</button>
+      <button class="btn btn-secondary" onclick="limpar()">Limpar</button>
+    </div>
+  </div>
+
+  <!-- ── LISTA ──────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">
+      <span class="dot"></span>
+      Colaboradores Cadastrados
+      <span class="badge" id="count-badge">0</span>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="busca" placeholder="🔍  Buscar por nome ou especialidade…" oninput="renderTabela()" />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Contato</th>
+            <th>Admissão</th>
+            <th>Comissão</th>
+            <th>Serviços</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tabela-body"></tbody>
+      </table>
+      <div id="empty-state" class="empty-state" style="display:none">
+        <div class="icon">✂️</div>
+        <p>Nenhum colaborador cadastrado ainda.<br>Preencha o formulário ao lado para começar.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── MODAL DE SERVIÇOS ─────────────────── -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-nome">Serviços</h2>
+    <p class="sub" id="modal-sub"></p>
+    <div id="modal-lista"></div>
+    <button class="modal-close" onclick="fecharModal()">Fechar</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="shared.js"></script>
+<script>
+// ── PROTEÇÃO DE ROTA ─────────────────────────────────────────────────────────
+const SESSAO_ATIVA = DB.get('tapph_session');
+if(!SESSAO_ATIVA){
+  window.location.href = 'login.html';
+  throw new Error('Sessão não encontrada — redirecionando para login.html');
+}
+if(SESSAO_ATIVA.role !== 'admin'){
+  // Cadastro de colaboradores é área exclusiva do administrador.
+  window.location.href = 'colab.html';
+  throw new Error('Sessão sem permissão de administrador — redirecionando para colab.html');
+}
+
+// ── DADOS DAS ESPECIALIDADES ───────────────────────────────────────────────
+const GRUPOS = [
+  {
+    nome: "✂️ Cabelo",
+    itens: ["Corte Feminino","Corte Masculino","Corte Infantil","Escova Progressiva","Escova Definitiva","Escova Modeladora","Hidratação","Nutrição Capilar","Cauterização","Coloração","Mechas / Balayage","Ombre Hair","Luzes","Tonalização","Reflexo","Permanente","Relaxamento","Cronograma Capilar","Penteado / Coque","Tranças / Nagô","Selagem Capilar"]
+  },
+  {
+    nome: "💅 Manicure & Pedicure",
+    itens: ["Manicure Convencional","Pedicure Convencional","Esmaltação em Gel","Unhas Acrílicas","Unhas em Fibra","Unhas em Porcelana","Nail Art / Decoração","Alongamento Francês","Banho de Gel","Blindagem de Unhas","Spa dos Pés","Press-On / Unhas Postiças"]
+  },
+  {
+    nome: "🌸 Estética Facial",
+    itens: ["Limpeza de Pele","Peeling Químico","Peeling de Diamante","Microagulhamento","Radiofrequência Facial","Ultrassom Facial","Drenagem Facial","LED Terapia","Dermaplaning","Sobrancelha (Design)","Sobrancelha (Micropigmentação)","Sobrancelha (Brow Lamination)","Sobrancelha (Henna)","Cílios (Extensão)","Cílios (Lifting)","Maquiagem Profissional","Maquiagem Artística","Automaquiagem (Ensino)"]
+  },
+  {
+    nome: "💆 Estética Corporal",
+    itens: ["Massagem Relaxante","Massagem Modeladora","Drenagem Linfática","Pressoterapia","Endermologia","Criolipólise","Ultracavitação","Radiofrequência Corporal","Esfoliação Corporal","Envolvimento Corporal (Wrap)","Tratamento para Celulite","Depilação (Cera)","Depilação (Linha)","Depilação a Laser","Eletroestimulação (EMS)"]
+  },
+  {
+    nome: "🧖 Relaxamento & Bem-estar",
+    itens: ["Reflexologia","Hot Stone Massage","Shiatsu","Aromaterapia","Spa Day (Pacote)","Tratamento Capilar c/ Vapor","Banho de Imersão","Hidratação Corporal Profunda"]
+  },
+  {
+    nome: "🪒 Barbearia",
+    itens: ["Corte Masculino Clássico","Barba (Navalhada)","Barba (Modelagem)","Pigmentação de Barba","Hidratação para Barba","Sobrancelha Masculina"]
+  }
+];
+
+// ── ESTADO ─────────────────────────────────────────────────────────────────
+let colaboradores = getColabs();
+let editandoId = null;
+
+// ── RENDERIZA GRUPOS ────────────────────────────────────────────────────────
+function renderGrupos(valoresMap) {
+  // valoresMap: { "Corte Feminino": "80.00", ... } para pré-preencher ao editar
+  const vm = valoresMap || {};
+  const container = document.getElementById('especialidades-container');
+  container.innerHTML = '';
+  GRUPOS.forEach((g, gi) => {
+    const grupo = document.createElement('div');
+    grupo.className = 'grupo';
+
+    const header = document.createElement('div');
+    header.className = 'grupo-header open';
+    header.innerHTML = `${g.nome} <span class="arrow">▲</span>`;
+    header.onclick = () => {
+      body.classList.toggle('hidden');
+      header.classList.toggle('open');
+    };
+
+    const body = document.createElement('div');
+    body.className = 'grupo-body';
+
+    g.itens.forEach((item, ii) => {
+      const cbId  = `esp-${gi}-${ii}`;
+      const prId  = `pr-${gi}-${ii}`;
+      const preChecked = vm.hasOwnProperty(item);
+      const preVal     = preChecked ? vm[item] : '';
+
+      const row = document.createElement('div');
+      row.className = 'esp-row';
+
+      // Checkbox + nome
+      const labelEl = document.createElement('label');
+      labelEl.className = 'check-item';
+      labelEl.setAttribute('for', cbId);
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.id   = cbId;
+      cb.value = item;
+      if (preChecked) cb.checked = true;
+
+      const span = document.createElement('span');
+      span.textContent = item;
+
+      labelEl.appendChild(cb);
+      labelEl.appendChild(span);
+
+      // Wrap do preço
+      const prWrap = document.createElement('div');
+      prWrap.className = 'price-wrap' + (preChecked ? ' visible' : '');
+      prWrap.id = `pw-${gi}-${ii}`;
+
+      const prefix = document.createElement('span');
+      prefix.className = 'price-prefix';
+      prefix.textContent = 'R$';
+
+      const prInput = document.createElement('input');
+      prInput.type = 'text';
+      prInput.className = 'price-input';
+      prInput.id = prId;
+      prInput.placeholder = '0,00';
+      prInput.value = preVal ? formatarValor(preVal) : '';
+      prInput.setAttribute('data-esp', item);
+      prInput.addEventListener('input', mascaraValor);
+
+      prWrap.appendChild(prefix);
+      prWrap.appendChild(prInput);
+
+      // Toggle visibilidade do campo de preço
+      cb.addEventListener('change', () => {
+        prWrap.classList.toggle('visible', cb.checked);
+        if (!cb.checked) prInput.value = '';
+      });
+
+      row.appendChild(labelEl);
+      row.appendChild(prWrap);
+      body.appendChild(row);
+    });
+
+    grupo.appendChild(header);
+    grupo.appendChild(body);
+    container.appendChild(grupo);
+  });
+}
+
+// ── MÁSCARA DE VALOR ────────────────────────────────────────────────────────
+function mascaraValor(e) {
+  let v = e.target.value.replace(/\D/g,'');
+  if (!v) { e.target.value = ''; return; }
+  v = (parseInt(v, 10) / 100).toFixed(2);
+  e.target.value = v.replace('.', ',');
+}
+function formatarValor(v) {
+  const n = parseFloat(v);
+  return isNaN(n) ? '' : n.toFixed(2).replace('.', ',');
+}
+function parseBRL(s) {
+  return parseFloat((s || '').replace(',', '.')) || 0;
+}
+function fmtBRL(n) {
+  return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+}
+
+// ── MÁSCARA WHATSAPP ───────────────────────────────────────────────────────
+document.getElementById('whatsapp').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'');
+  if(v.length <= 2) v = `(${v}`;
+  else if(v.length <= 7) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+  else if(v.length <= 11) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+  else v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7,11)}`;
+  this.value = v;
+});
+
+// ── LER ESPECIALIDADES + VALORES DO FORM ──────────────────────────────────
+function lerServicos() {
+  // retorna array de { nome, valor }
+  const result = [];
+  document.querySelectorAll('#especialidades-container input[type="checkbox"]:checked').forEach(cb => {
+    const row = cb.closest('.esp-row');
+    const prInput = row ? row.querySelector('.price-input') : null;
+    const valor = prInput ? parseBRL(prInput.value) : 0;
+    result.push({ nome: cb.value, valor });
+  });
+  return result;
+}
+
+// ── SALVAR / EDITAR ────────────────────────────────────────────────────────
+function salvar() {
+  const nome     = document.getElementById('nome').value.trim();
+  const email    = document.getElementById('email').value.trim();
+  const whatsapp = document.getElementById('whatsapp').value.trim();
+  const admissao = document.getElementById('admissao').value;
+  const comissao = parseFloat(document.getElementById('comissao').value) || 0;
+  const servicos = lerServicos();
+
+  if (!nome)     { toast('⚠️ Informe o nome do colaborador.'); return; }
+  if (!admissao) { toast('⚠️ Informe a data de admissão.'); return; }
+
+  if (editandoId !== null) {
+    salvarColab({ id: editandoId, nome, email, whatsapp, admissao, comissao, servicos });
+    editandoId = null;
+    document.getElementById('form-title').textContent = 'Novo Colaborador';
+    toast('✅ Colaborador atualizado com sucesso!');
+  } else {
+    salvarColab({ id: nextId(), nome, email, whatsapp, admissao, comissao, servicos });
+    toast('✅ Colaborador cadastrado com sucesso!');
+  }
+
+  colaboradores = getColabs();
+  limpar();
+  renderTabela();
+}
+
+function limpar() {
+  ['nome','email','whatsapp','admissao','comissao'].forEach(id => document.getElementById(id).value = '');
+  editandoId = null;
+  document.getElementById('form-title').textContent = 'Novo Colaborador';
+  renderGrupos();
+}
+
+// ── EDITAR ─────────────────────────────────────────────────────────────────
+function editar(id) {
+  const c = colaboradores.find(x => x.id === id);
+  if (!c) return;
+  editandoId = id;
+  document.getElementById('nome').value     = c.nome;
+  document.getElementById('email').value    = c.email;
+  document.getElementById('whatsapp').value = c.whatsapp;
+  document.getElementById('admissao').value = c.admissao;
+  document.getElementById('comissao').value = c.comissao || '';
+
+  // Monta mapa nome → valor para pré-preencher
+  const vm = {};
+  (c.servicos || []).forEach(s => { vm[s.nome] = s.valor; });
+  renderGrupos(vm);
+
+  document.getElementById('form-title').textContent = 'Editar Colaborador';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── EXCLUIR ────────────────────────────────────────────────────────────────
+function excluir(id) {
+  if (!confirm('Deseja realmente excluir este colaborador?')) return;
+  const snap = snapshotChaves(['colaboradores']);
+  deletarColab(id);
+  colaboradores = getColabs();
+  renderTabela();
+  toastComDesfazer('🗑️ Colaborador excluído.', () => {
+    restaurarSnapshot(snap);
+    colaboradores = getColabs();
+    renderTabela();
+  });
+}
+
+// ── MODAL DE SERVIÇOS ──────────────────────────────────────────────────────
+function verServicos(id) {
+  const c = colaboradores.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('modal-nome').textContent = c.nome;
+  const total = (c.servicos || []).reduce((s, x) => s + x.valor, 0);
+  document.getElementById('modal-sub').textContent =
+    `${(c.servicos||[]).length} serviço(s)  ·  tabela a partir de ${fmtBRL(Math.min(...(c.servicos||[{valor:0}]).map(s=>s.valor)))}`;
+
+  const lista = document.getElementById('modal-lista');
+  lista.innerHTML = (c.servicos || []).map(s => `
+    <div class="modal-row">
+      <span class="svc-name">${escapeHTML(s.nome)}</span>
+      <span class="svc-price">${s.valor > 0 ? fmtBRL(s.valor) : '—'}</span>
+    </div>`).join('');
+
+  document.getElementById('modal').classList.add('open');
+}
+function fecharModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) fecharModal();
+});
+
+// ── RENDER TABELA ──────────────────────────────────────────────────────────
+function renderTabela() {
+  const tbody = document.getElementById('tabela-body');
+  const busca = document.getElementById('busca').value.toLowerCase();
+  const empty = document.getElementById('empty-state');
+
+  let lista = colaboradores;
+  if (busca) {
+    lista = lista.filter(c =>
+      c.nome.toLowerCase().includes(busca) ||
+      (c.servicos || []).some(s => s.nome.toLowerCase().includes(busca))
+    );
+  }
+
+  document.getElementById('count-badge').textContent = colaboradores.length;
+  document.getElementById('total-badge').textContent =
+    colaboradores.length === 0 ? '' :
+    colaboradores.length === 1 ? '1 colaborador' : `${colaboradores.length} colaboradores`;
+
+  if (lista.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = lista.map(c => {
+    const data = c.admissao
+      ? new Date(c.admissao + 'T00:00:00').toLocaleDateString('pt-BR')
+      : '—';
+
+    const svcs = c.servicos || [];
+    const preview = svcs.slice(0, 3).map(s =>
+      `<span class="tag">${escapeHTML(s.nome)}</span>`
+    ).join('');
+    const mais = svcs.length > 3
+      ? `<button onclick="verServicos(${c.id})" style="background:none;border:none;cursor:pointer;font-size:.72rem;color:var(--rose);font-weight:600;padding:2px 4px;">+${svcs.length - 3} ver todos</button>`
+      : (svcs.length > 0 ? `<button onclick="verServicos(${c.id})" style="background:none;border:none;cursor:pointer;font-size:.72rem;color:var(--rose);font-weight:600;padding:2px 4px;">💰 ver valores</button>` : '');
+
+    return `<tr>
+      <td><strong>${escapeHTML(c.nome)}</strong></td>
+      <td style="font-size:.82rem;color:var(--muted)">
+        ${c.email    ? `📧 ${escapeHTML(c.email)}<br>` : ''}
+        ${c.whatsapp ? `📱 ${escapeHTML(c.whatsapp)}` : ''}
+      </td>
+      <td style="white-space:nowrap;font-size:.82rem">${data}</td>
+      <td style="white-space:nowrap;font-size:.82rem"><strong style="color:var(--success)">${c.comissao||0}%</strong></td>
+      <td>
+        <div class="tags">${preview}</div>
+        ${mais}
+      </td>
+      <td style="white-space:nowrap">
+        <button class="action-btn btn-edit" onclick="editar(${c.id})">Editar</button>
+        <button class="action-btn btn-del"  onclick="excluir(${c.id})">Excluir</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ── MIGRAÇÃO: dados antigos sem "servicos" ─────────────────────────────────
+let precisaMigrar = false;
+colaboradores = colaboradores.map(c => {
+  if (!c.servicos && c.especialidades) {
+    c.servicos = c.especialidades.map(e => ({ nome: e, valor: 0 }));
+    delete c.especialidades;
+    precisaMigrar = true;
+  }
+  return c;
+});
+if (precisaMigrar) {
+  colaboradores.forEach(c => salvarColab(c));
+  colaboradores = getColabs();
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+renderGrupos();
+renderTabela();
+
+// Se aberto via link do admin (colaboradores.html#id=123), abre direto
+// aquele colaborador para edição — em vez de deixar o formulário em branco.
+(function abrirColaboradorDoHash(){
+  const m = /#id=(\d+)/.exec(window.location.hash);
+  if (!m) return;
+  const id = Number(m[1]);
+  if (colaboradores.some(c => c.id === id)) editar(id);
+})();
+
+// ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────
+function toggleSettingsMenu(){
+  document.getElementById('settingsMenu').classList.toggle('open');
+}
+// Fecha o menu ao clicar fora dele
+document.addEventListener('click', function(e){
+  const btn  = document.getElementById('btnSettings');
+  const menu = document.getElementById('settingsMenu');
+  if(menu && menu.classList.contains('open') && !btn.contains(e.target) && !menu.contains(e.target)){
+    menu.classList.remove('open');
+  }
+});
+
+function setTema(tema){
+  if(tema === 'dark'){
+    document.documentElement.setAttribute('data-theme','dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try{ localStorage.setItem('tapph_theme', tema); }catch(e){}
+  atualizarMenuTema();
+}
+
+function atualizarMenuTema(){
+  const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  document.getElementById('opt-light').classList.toggle('active', atual === 'light');
+  document.getElementById('opt-dark').classList.toggle('active', atual === 'dark');
+}
+atualizarMenuTema();
+
+</script>
+</body>
+</html>
