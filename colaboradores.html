@@ -39,6 +39,7 @@
     [data-theme="dark"]{
       --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
       --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+      --rose-dark:#D99A8E;--danger:#E08579;--success:#7FC49A;
     }
     [data-theme="dark"] .modal{box-shadow:0 16px 60px rgba(0,0,0,.5)}
     [data-theme="dark"] .tag-price{background:#1C2E22}
@@ -173,6 +174,7 @@
       align-items: center;
       gap: 8px;
       min-height: 32px;
+      min-width: 0;
     }
     .check-item {
       display: flex;
@@ -192,6 +194,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 0;
     }
 
     /* campo de preço — aparece só quando marcado */
@@ -491,6 +494,7 @@
   <!-- ── FORMULÁRIO ──────────────────────────── -->
   <div class="card">
     <div class="card-title"><span class="dot"></span> <span id="form-title">Novo Colaborador</span></div>
+    <div id="aviso-unidade-ativa" style="display:none;font-size:.78rem;color:var(--muted);margin:-6px 0 14px;padding:8px 12px;background:var(--blush);border-radius:8px"></div>
 
     <div class="field">
       <label>Nome completo *</label>
@@ -498,7 +502,7 @@
     </div>
     <div class="field">
       <label>E-mail</label>
-      <input type="email" id="email" placeholder="colaborador@email.com" />
+      <input type="email" id="email" placeholder="nome@tapph.com" />
     </div>
     <div class="field">
       <label>WhatsApp</label>
@@ -577,7 +581,7 @@
 <script src="shared.js"></script>
 <script>
 // ── PROTEÇÃO DE ROTA ─────────────────────────────────────────────────────────
-const SESSAO_ATIVA = DB.get('tapph_session');
+const SESSAO_ATIVA = Tenant.getSessaoValida();
 if(!SESSAO_ATIVA){
   window.location.href = 'login.html';
   throw new Error('Sessão não encontrada — redirecionando para login.html');
@@ -757,6 +761,17 @@ function salvar() {
 
   if (!nome)     { toast('⚠️ Informe o nome do colaborador.'); return; }
   if (!admissao) { toast('⚠️ Informe a data de admissão.'); return; }
+  if (email && !email.toLowerCase().endsWith('@tapph.com')) {
+    toast('⚠️ O e-mail do colaborador precisa terminar em @tapph.com');
+    return;
+  }
+  // Etapa 4: um colaborador pertence sempre a UMA unidade específica — não
+  // dá pra cadastrar enquanto a visão ativa for "Todas as unidades" (só
+  // acontece quando já existe mais de uma unidade).
+  if (editandoId === null && Tenant.getUnidadeVisualizacaoId() == null && Tenant.getUnidades().length > 1) {
+    toast('⚠️ Selecione uma unidade específica no painel (Dashboard) antes de cadastrar.');
+    return;
+  }
 
   if (editandoId !== null) {
     salvarColab({ id: editandoId, nome, email, whatsapp, admissao, comissao, servicos });
@@ -771,6 +786,21 @@ function salvar() {
   colaboradores = getColabs();
   limpar();
   renderTabela();
+}
+
+// Mostra pra qual unidade os cadastros feitos aqui vão, quando isso não for óbvio.
+function atualizarAvisoUnidadeAtiva(){
+  const aviso = document.getElementById('aviso-unidade-ativa');
+  const unidades = Tenant.getUnidades();
+  if (unidades.length <= 1) { aviso.style.display = 'none'; return; }
+  const visaoId = Tenant.getUnidadeVisualizacaoId();
+  if (visaoId == null) {
+    aviso.textContent = '⚠️ Visualizando "Todas as unidades" — selecione uma unidade específica no Dashboard antes de cadastrar.';
+  } else {
+    const u = unidades.find(x => x.id === visaoId);
+    aviso.textContent = `📍 Cadastrando para: ${u ? u.nome : 'unidade selecionada'}`;
+  }
+  aviso.style.display = '';
 }
 
 function limpar() {
@@ -803,7 +833,7 @@ function editar(id) {
 // ── EXCLUIR ────────────────────────────────────────────────────────────────
 function excluir(id) {
   if (!confirm('Deseja realmente excluir este colaborador?')) return;
-  const snap = snapshotChaves(['colaboradores']);
+  const snap = snapshotChaves([Tenant.chaveEmpresaAtiva('colaboradores'), Tenant.chaveEmpresaAtiva('usuarios')]); // namespaced; usuarios porque deletarColab zera o vínculo colaboradorId
   deletarColab(id);
   colaboradores = getColabs();
   renderTabela();
@@ -924,6 +954,7 @@ if (precisaMigrar) {
 // ── INIT ───────────────────────────────────────────────────────────────────
 renderGrupos();
 renderTabela();
+atualizarAvisoUnidadeAtiva();
 
 // Se aberto via link do admin (colaboradores.html#id=123), abre direto
 // aquele colaborador para edição — em vez de deixar o formulário em branco.
@@ -933,6 +964,34 @@ renderTabela();
   const id = Number(m[1]);
   if (colaboradores.some(c => c.id === id)) editar(id);
 })();
+
+// ── SINCRONIZAÇÃO ENTRE ABAS ────────────────────────────────────────────────
+// Sem polling: 'storage' dispara quando OUTRA aba altera o localStorage. Só a
+// tabela/aviso são redesenhados — o formulário nunca é tocado (não perde o que
+// está sendo digitado). Se o colaborador em edição foi excluído em outra aba,
+// o formulário é limpo para não "ressuscitar" o cadastro ao salvar.
+let _syncTimer = null, _syncPendente = false;
+function sincronizarColaboradores(){
+  if(document.hidden){ _syncPendente = true; return; }
+  _syncPendente = false;
+  colaboradores = getColabs();
+  if(editandoId !== null && !colaboradores.some(c => c.id === editandoId)){
+    limpar();
+    toast('⚠️ O colaborador em edição foi excluído em outra aba.');
+  }
+  renderTabela();
+  atualizarAvisoUnidadeAtiva();
+}
+window.addEventListener('storage', function(e){
+  if(!Tenant.getSessaoValida()){ window.location.href = 'login.html'; return; } // usuário excluído em outra aba
+  const prefixo = `taph::${SESSAO_ATIVA.empresaId}::`;
+  if(e.key !== null && !(e.key.startsWith(prefixo) && ['colaboradores','unidades'].includes(e.key.slice(prefixo.length)))) return;
+  clearTimeout(_syncTimer);
+  _syncTimer = setTimeout(sincronizarColaboradores, 150);
+});
+document.addEventListener('visibilitychange', function(){ if(!document.hidden && _syncPendente) sincronizarColaboradores(); });
+window.addEventListener('focus', function(){ if(_syncPendente) sincronizarColaboradores(); });
+window.addEventListener('pageshow', function(){ if(_syncPendente) sincronizarColaboradores(); });
 
 // ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────
 function toggleSettingsMenu(){

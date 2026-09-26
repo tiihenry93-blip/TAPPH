@@ -28,6 +28,7 @@
     [data-theme="dark"]{
       --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
       --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+      --rose-dark:#D99A8E;
     }
     [data-theme="dark"] .login-box{background:rgba(38,32,28,.97)}
     [data-theme="dark"] .err{background:#331D1B;color:#E08579}
@@ -57,17 +58,26 @@
     .logo h1 span{color:var(--rose)}
     .logo p{font-size:.75rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
 
-    .tab-row{display:flex;gap:0;margin-bottom:28px;background:var(--blush);border-radius:10px;padding:4px}
-    .tab{flex:1;padding:9px;text-align:center;font-size:.82rem;font-weight:600;border-radius:7px;cursor:pointer;color:var(--muted);transition:all .2s}
-    .tab.active{background:var(--white);color:var(--charcoal);box-shadow:0 2px 8px rgba(0,0,0,.08)}
-
     .field{margin-bottom:16px}
     .field label{display:block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
     .field input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.92rem;color:var(--charcoal);background:var(--cream);outline:none;transition:border-color .2s}
     .field input:focus{border-color:var(--rose);background:var(--white)}
 
+    /* ── CAMPO DE SENHA COM MOSTRAR/OCULTAR ── */
+    .campo-senha{position:relative}
+    .campo-senha input{padding-right:44px}
+    .btn-olho{
+      position:absolute;top:50%;right:6px;transform:translateY(-50%);
+      width:32px;height:32px;border:none;background:none;border-radius:7px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:1rem;cursor:pointer;color:var(--muted);transition:.15s;
+    }
+    .btn-olho:hover{background:var(--blush);color:var(--rose-dark)}
+    .btn-olho:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+
     .btn-login{width:100%;padding:13px;background:var(--rose);color:var(--on-color);border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:background .2s;margin-top:4px;letter-spacing:.02em}
     .btn-login:hover{background:var(--rose-dark)}
+    .btn-login:disabled{opacity:.6;cursor:default}
 
     .hint{margin-top:20px;padding:14px;background:var(--blush);border-radius:9px;font-size:.78rem;color:var(--muted);line-height:1.6}
     .hint strong{color:var(--charcoal)}
@@ -75,6 +85,19 @@
     .public-link{text-align:center;margin-top:22px}
     .public-link a{font-size:.82rem;color:var(--rose);text-decoration:none;font-weight:600}
     .public-link a:hover{text-decoration:underline}
+
+    .toggle-modo{text-align:center;margin-top:18px;font-size:.84rem;color:var(--muted)}
+    .toggle-modo a{color:var(--rose-dark);text-decoration:none;font-weight:700;cursor:pointer}
+    .toggle-modo a:hover{text-decoration:underline}
+
+    .sucesso-box{text-align:center}
+    .sucesso-box .check-circle{width:56px;height:56px;border-radius:50%;background:var(--blush);color:var(--rose-dark);display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto 16px}
+    .sucesso-box h2{font-family:'Fraunces',serif;font-size:1.35rem;margin-bottom:8px}
+    .sucesso-box p{font-size:.88rem;color:var(--muted);line-height:1.6;margin-bottom:18px}
+    .link-copiavel{display:flex;align-items:center;gap:8px;background:var(--cream);border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:20px}
+    .link-copiavel input{flex:1;border:none;background:none;font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--charcoal);outline:none}
+    .link-copiavel button{flex-shrink:0;background:var(--white);border:1px solid var(--border);border-radius:7px;padding:6px 12px;font-size:.76rem;font-weight:700;color:var(--rose-dark);cursor:pointer}
+    .link-copiavel button:hover{background:var(--blush)}
 
     .err{background:#FAEAEA;color:#B85A50;padding:10px 14px;border-radius:8px;font-size:.82rem;margin-bottom:14px;display:none}
 
@@ -140,49 +163,344 @@
     <p>Gestão para Salões e Estúdios</p>
   </div>
 
-  <div class="tab-row">
-    <div class="tab active" onclick="setTab('admin')">Administrador</div>
-    <div class="tab" onclick="setTab('colab')">Colaborador</div>
+  <!-- ── PAINEL: LOGIN ── -->
+  <div id="painelLogin">
+    <div class="err" id="err">Usuário ou senha incorretos.</div>
+
+    <div class="field">
+      <label>E-mail</label>
+      <input type="email" id="email" placeholder="voce@tapph.com" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label>Senha</label>
+      <div class="campo-senha">
+        <input type="password" id="senha" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" />
+        <button type="button" class="btn-olho" onclick="toggleSenhaVisivel('senha', this)" aria-label="Mostrar senha" title="Mostrar senha">👁️</button>
+      </div>
+    </div>
+    <div class="field" id="campoConfirmar" style="display:none">
+      <label>Confirmar senha</label>
+      <div class="campo-senha">
+        <input type="password" id="senhaConfirmar" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')login()" />
+        <button type="button" class="btn-olho" onclick="toggleSenhaVisivel('senhaConfirmar', this)" aria-label="Mostrar senha" title="Mostrar senha">👁️</button>
+      </div>
+    </div>
+    <button class="btn-login" id="btnLogin" onclick="login()">Entrar</button>
+
+    <div class="hint" id="hintTexto">
+      <strong>Primeiro acesso?</strong> Use o e-mail já cadastrado no seu salão. Se for a primeira vez entrando, vamos te pedir pra criar uma senha.
+    </div>
+
+    <div class="toggle-modo">Ainda não tem uma empresa no TAPPH? <a onclick="mostrarCadastro()">Criar meu salão</a></div>
+    <div class="toggle-modo">Trocou de computador? <a onclick="mostrarRestaurar()">Restaurar backup</a></div>
+
+    <div class="public-link">
+      <a href="agendamento.html">→ Ver portal de agendamento (visão do cliente)</a>
+    </div>
   </div>
 
-  <div class="err" id="err">Usuário ou senha incorretos.</div>
-
-  <div class="field">
-    <label>E-mail</label>
-    <input type="email" id="email" placeholder="admin@taph.com" />
-  </div>
-  <div class="field">
-    <label>Senha</label>
-    <input type="password" id="senha" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()" />
-  </div>
-  <button class="btn-login" onclick="login()">Entrar</button>
-
-  <div class="hint">
-    <strong>Demo:</strong> use qualquer e-mail e senha para entrar.<br>
-    Admin: acesso total · Colaborador: agenda pessoal
+  <!-- ── PAINEL: RESTAURAR BACKUP (dispositivo novo) ── -->
+  <div id="painelRestaurar" style="display:none">
+    <div class="err" id="errRestaurar"></div>
+    <p style="font-size:.84rem;color:var(--muted);margin-bottom:16px;line-height:1.6">Selecione o arquivo de backup (.json) baixado do painel do seu salão. Depois de restaurar, você entra normalmente com seu e-mail e senha.</p>
+    <div class="field">
+      <label>Arquivo de backup</label>
+      <input type="file" id="restaurar-arquivo" accept="application/json"/>
+    </div>
+    <button class="btn-login" id="btnRestaurar" onclick="restaurarBackupLogin()">Restaurar</button>
+    <div class="toggle-modo">Já tem conta? <a onclick="mostrarLogin()">Entrar</a></div>
   </div>
 
-  <div class="public-link">
-    <a href="agendamento.html">→ Ver portal de agendamento (visão do cliente)</a>
+  <!-- ── PAINEL: CADASTRO DE EMPRESA (onboarding — Etapa 3) ── -->
+  <div id="painelCadastro" style="display:none">
+    <div class="err" id="errCadastro"></div>
+
+    <div class="field">
+      <label>Nome do salão / empresa</label>
+      <input type="text" id="cad-empresa" placeholder="Ex.: Studio Bella" />
+    </div>
+    <div class="field">
+      <label>Seu nome</label>
+      <input type="text" id="cad-nome" placeholder="Seu nome completo" />
+    </div>
+    <div class="field">
+      <label>E-mail</label>
+      <input type="email" id="cad-email" placeholder="voce@seuemail.com" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label>Senha</label>
+      <input type="password" id="cad-senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+    </div>
+    <div class="field">
+      <label>Confirmar senha</label>
+      <input type="password" id="cad-senha-confirmar" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')cadastrarEmpresa()" />
+    </div>
+    <button class="btn-login" id="btnCadastro" onclick="cadastrarEmpresa()">Criar meu salão</button>
+
+    <div class="hint">Isso cria sua empresa com uma Unidade Principal já pronta — você configura serviços e equipe depois, no painel.</div>
+
+    <div class="toggle-modo">Já tem conta? <a onclick="mostrarLogin()">Entrar</a></div>
+  </div>
+
+  <!-- ── PAINEL: SUCESSO DO CADASTRO ── -->
+  <div id="painelSucesso" class="sucesso-box" style="display:none">
+    <div class="check-circle">✓</div>
+    <h2>Seu salão está pronto!</h2>
+    <p>Este é o link público de agendamento da sua empresa — compartilhe no Instagram e no WhatsApp assim que configurar seus serviços e sua equipe.</p>
+    <div class="link-copiavel">
+      <input type="text" id="linkAgendamentoGerado" readonly />
+      <button onclick="copiarLinkAgendamento()" id="btnCopiarLink">Copiar</button>
+    </div>
+    <button class="btn-login" onclick="entrarAposCadastro()">Ir para o painel →</button>
   </div>
 </div>
 
 <script src="shared.js"></script>
 <script>
-let currentTab = 'admin';
-function setTab(t) {
-  currentTab = t;
-  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',(t==='admin'&&i===0)||(t==='colab'&&i===1)));
-  document.getElementById('email').placeholder = t==='admin' ? 'admin@taph.com' : 'colaborador@taph.com';
+// ── AUTENTICAÇÃO REAL (Etapa 2) ─────────────────────────────────────────────
+// Não existe mais seleção manual de "Administrador"/"Colaborador": o papel
+// vem do usuário autenticado (Tenant.autenticar). Se o usuário ainda não
+// tem senha definida (contas migradas da Etapa 1, ou recém-criadas por um
+// Proprietário), o mesmo formulário vira "defina sua senha" — pede a senha
+// duas vezes, chama Tenant.definirSenha e já loga em seguida.
+let usuarioAguardandoSenha = null; // preenchido quando motivo === 'precisa_definir_senha'
+
+function setModoDefinirSenha(usuario){
+  usuarioAguardandoSenha = usuario;
+  document.getElementById('campoConfirmar').style.display = 'block';
+  document.getElementById('btnLogin').textContent = 'Criar senha e entrar';
+  document.getElementById('hintTexto').innerHTML =
+    `<strong>Bem-vindo(a), ${escapeHTML(usuario.nome || usuario.email)}!</strong> Este é seu primeiro acesso — crie uma senha para continuar.`;
+  document.getElementById('senha').value = '';
+  document.getElementById('senha').placeholder = 'Nova senha';
+  document.getElementById('senha').focus();
 }
-function login() {
+
+function sairDoModoDefinirSenha(){
+  usuarioAguardandoSenha = null;
+  document.getElementById('campoConfirmar').style.display = 'none';
+  document.getElementById('btnLogin').textContent = 'Entrar';
+  document.getElementById('senha').placeholder = '••••••••';
+}
+
+async function login() {
   const email = document.getElementById('email').value.trim();
   const senha = document.getElementById('senha').value;
-  if (!email || !senha) { document.getElementById('err').style.display='block'; return; }
-  document.getElementById('err').style.display='none';
-  // Demo: qualquer credencial funciona
-  DB.set('tapph_session', { role: currentTab, email });
-  window.location.href = currentTab === 'admin' ? 'admin.html' : 'colab.html';
+  const errEl = document.getElementById('err');
+  const btn = document.getElementById('btnLogin');
+  errEl.style.display = 'none';
+
+  if (!email || !senha) {
+    errEl.textContent = 'Preencha e-mail e senha.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  const textoOriginal = btn.textContent;
+  btn.textContent = usuarioAguardandoSenha ? 'Criando senha…' : 'Entrando…';
+
+  try {
+    // ── Fluxo "primeiro acesso": já sabemos quem é, só falta a senha ──
+    if (usuarioAguardandoSenha) {
+      const confirmar = document.getElementById('senhaConfirmar').value;
+      if (senha.length < 6) {
+        errEl.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (senha !== confirmar) {
+        errEl.textContent = 'As senhas não coincidem.';
+        errEl.style.display = 'block';
+        return;
+      }
+      const usuarioAtualizado = await Tenant.definirSenha(usuarioAguardandoSenha.id, senha, usuarioAguardandoSenha.empresaId);
+      const sessao = Tenant.iniciarSessao(usuarioAtualizado);
+      window.location.href = sessao.role === 'admin' ? 'admin.html' : 'colab.html';
+      return;
+    }
+
+    // ── Fluxo normal de login ──
+    const resultado = await Tenant.autenticar(email, senha);
+
+    if (resultado.ok) {
+      const sessao = Tenant.iniciarSessao(resultado.usuario);
+      window.location.href = sessao.role === 'admin' ? 'admin.html' : 'colab.html';
+      return;
+    }
+
+    if (resultado.motivo === 'precisa_definir_senha') {
+      setModoDefinirSenha(resultado.usuario);
+      return;
+    }
+
+    if (resultado.motivo === 'inativo') {
+      errEl.textContent = 'Este acesso foi desativado. Fale com o administrador do salão.';
+    } else {
+      errEl.textContent = 'E-mail ou senha incorretos.';
+    }
+    errEl.style.display = 'block';
+  } catch (e) {
+    console.error('[login.html] Erro ao autenticar:', e);
+    errEl.textContent = 'Não foi possível entrar agora. Tente novamente.';
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    if (btn.textContent === 'Entrando…' || btn.textContent === 'Criando senha…') btn.textContent = textoOriginal;
+  }
+}
+
+// ── MOSTRAR/OCULTAR SENHA ────────────────────────────────────────────────────
+// Puramente visual: só alterna input.type entre "password" e "text". Não
+// interfere no valor digitado, na validação nem no fluxo de autenticação.
+function toggleSenhaVisivel(inputId, btn){
+  const input = document.getElementById(inputId);
+  const oculta = input.type === 'password';
+  input.type = oculta ? 'text' : 'password';
+  btn.textContent = oculta ? '🙈' : '👁️';
+  btn.title = oculta ? 'Ocultar senha' : 'Mostrar senha';
+  btn.setAttribute('aria-label', oculta ? 'Ocultar senha' : 'Mostrar senha');
+}
+
+// Pequeno utilitário local só para escapar o nome exibido no aviso de boas-vindas.
+function escapeHTML(str){
+  const d = document.createElement('div');
+  d.textContent = String(str == null ? '' : str);
+  return d.innerHTML;
+}
+
+// Se o e-mail for trocado depois de já estar no modo "definir senha", volta
+// ao modo normal — evita definir senha pro usuário errado.
+document.getElementById('email').addEventListener('input', () => {
+  if (usuarioAguardandoSenha) sairDoModoDefinirSenha();
+});
+
+// ── ONBOARDING: CRIAR EMPRESA (Etapa 3) ─────────────────────────────────────
+let empresaRecemCriada = null; // guarda { usuario, linkAgendamento } entre o cadastro e o clique em "Ir para o painel"
+
+function mostrarLogin(){
+  document.getElementById('painelLogin').style.display = '';
+  document.getElementById('painelCadastro').style.display = 'none';
+  document.getElementById('painelSucesso').style.display = 'none';
+  document.getElementById('painelRestaurar').style.display = 'none';
+}
+function mostrarCadastro(){
+  document.getElementById('painelLogin').style.display = 'none';
+  document.getElementById('painelCadastro').style.display = '';
+  document.getElementById('painelSucesso').style.display = 'none';
+  document.getElementById('painelRestaurar').style.display = 'none';
+  document.getElementById('errCadastro').style.display = 'none';
+}
+function mostrarRestaurar(){
+  document.getElementById('painelLogin').style.display = 'none';
+  document.getElementById('painelCadastro').style.display = 'none';
+  document.getElementById('painelSucesso').style.display = 'none';
+  document.getElementById('painelRestaurar').style.display = '';
+  document.getElementById('errRestaurar').style.display = 'none';
+}
+
+async function restaurarBackupLogin(){
+  const erroEl = document.getElementById('errRestaurar');
+  const btn = document.getElementById('btnRestaurar');
+  erroEl.style.display = 'none';
+  const arquivo = document.getElementById('restaurar-arquivo').files[0];
+  if(!arquivo){ erroEl.textContent = 'Selecione um arquivo.'; erroEl.style.display='block'; return; }
+
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = 'Restaurando…';
+
+  const leitor = new FileReader();
+  leitor.onload = () => {
+    let backup;
+    try{ backup = JSON.parse(leitor.result); }
+    catch(e){
+      erroEl.textContent = 'Arquivo inválido — não é um JSON válido.'; erroEl.style.display='block';
+      btn.disabled=false; btn.textContent=original; return;
+    }
+    try{
+      // Sem sessão (dispositivo novo): só funciona se essa empresa ainda não
+      // existir aqui. Se já existir, pede pra fazer login e restaurar pelo
+      // painel — não sobrescrevemos dados existentes sem autenticação.
+      const resultado = Tenant.restaurarBackup({ usuarioExecutor: null, backup, sobrescrever: false });
+      if(resultado.precisaConfirmarSobrescrita){
+        erroEl.textContent = `Já existem dados de "${resultado.empresaNome}" neste dispositivo. Entre com sua conta e restaure pela tela de Backup no painel.`;
+        erroEl.style.display = 'block';
+        btn.disabled=false; btn.textContent=original; return;
+      }
+      mostrarLogin();
+      document.getElementById('hintTexto').innerHTML = `<strong>"${escapeHTML(resultado.empresaNome)}" restaurada!</strong> Entre com seu e-mail e senha de sempre.`;
+    }catch(e){
+      erroEl.textContent = e.message || 'Não foi possível restaurar esse backup.';
+      erroEl.style.display = 'block';
+    }finally{
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  };
+  leitor.readAsText(arquivo);
+}
+
+async function cadastrarEmpresa(){
+  const errEl = document.getElementById('errCadastro');
+  const btn = document.getElementById('btnCadastro');
+  errEl.style.display = 'none';
+
+  const nomeEmpresa = document.getElementById('cad-empresa').value.trim();
+  const nomeProprietario = document.getElementById('cad-nome').value.trim();
+  const email = document.getElementById('cad-email').value.trim();
+  const senha = document.getElementById('cad-senha').value;
+  const confirmar = document.getElementById('cad-senha-confirmar').value;
+
+  if(!nomeEmpresa || !nomeProprietario || !email || !senha){
+    errEl.textContent = 'Preencha todos os campos.'; errEl.style.display='block'; return;
+  }
+  if(senha !== confirmar){
+    errEl.textContent = 'As senhas não coincidem.'; errEl.style.display='block'; return;
+  }
+
+  btn.disabled = true;
+  const textoOriginal = btn.textContent;
+  btn.textContent = 'Criando…';
+
+  try{
+    const resultado = await Tenant.criarEmpresaComProprietario({ nomeEmpresa, nomeProprietario, email, senha });
+    const linkAgendamento = `${location.origin}${location.pathname.replace(/login\.html$/, '')}agendamento.html?empresa=${resultado.empresa.slug}`;
+    empresaRecemCriada = { usuario: resultado.usuario, linkAgendamento };
+
+    document.getElementById('linkAgendamentoGerado').value = linkAgendamento;
+    document.getElementById('painelCadastro').style.display = 'none';
+    document.getElementById('painelSucesso').style.display = '';
+  }catch(e){
+    errEl.textContent = e.message || 'Não foi possível criar sua empresa agora.';
+    errEl.style.display = 'block';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  }
+}
+
+function copiarLinkAgendamento(){
+  const input = document.getElementById('linkAgendamentoGerado');
+  input.select();
+  input.setSelectionRange(0, 99999);
+  navigator.clipboard?.writeText(input.value).catch(()=>{});
+  document.execCommand && document.execCommand('copy');
+  const btn = document.getElementById('btnCopiarLink');
+  const original = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(()=>{ btn.textContent = original; }, 1600);
+}
+
+function entrarAposCadastro(){
+  if(!empresaRecemCriada) { mostrarLogin(); return; }
+  const sessao = Tenant.iniciarSessao(empresaRecemCriada.usuario);
+  window.location.href = sessao.role === 'admin' ? 'admin.html' : 'colab.html';
+}
+
+// A Landing (index.html) pode linkar direto para o modo de cadastro.
+if(new URLSearchParams(location.search).get('modo') === 'criar-conta'){
+  mostrarCadastro();
 }
 
 // ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────

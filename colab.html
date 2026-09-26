@@ -33,12 +33,13 @@
     [data-theme="dark"]{
       --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
       --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+      --rose-dark:#D99A8E;--danger:#E08579;--info:#7FB3E8;
+      --purple:#B39DDB;--success:#7FC49A;
     }
-    [data-theme="dark"] .badge-confirm{background:#1E2A38;color:#7FB3E8}
+    [data-theme="dark"] .badge-confirm{background:#1C2E22;color:#7FC49A}
     [data-theme="dark"] .badge-pending{background:#3A2E14;color:#F0C36B}
-    [data-theme="dark"] .badge-done{background:#1C2E22;color:#7FC49A}
     [data-theme="dark"] .badge-cancel{background:#331D1B;color:#E08579}
-    [data-theme="dark"] .badge-remark{background:#2A2340;color:#B39DDB}
+    [data-theme="dark"] .badge-remark{background:#1E2A38;color:#7FB3E8}
     [data-theme="dark"] .btn-view{background:#1E2A38}
     [data-theme="dark"] .btn-done{background:#1C2E22}
     [data-theme="dark"] .modal{box-shadow:0 16px 60px rgba(0,0,0,.5)}
@@ -138,11 +139,11 @@
 
     /* ── BADGE ── */
     .badge{display:inline-block;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
-    .badge-confirm{background:#EBF3FC;color:var(--info)}
+    .badge-confirm{background:#EBF5EE;color:var(--success)}
     .badge-pending{background:#FEF3E2;color:var(--warn)}
-    .badge-done{background:#EBF5EE;color:var(--success)}
+    .badge-done{background:var(--border);color:var(--muted)}
     .badge-cancel{background:#FAEAEA;color:var(--danger)}
-    .badge-remark{background:#F3EFFE;color:var(--purple)}
+    .badge-remark{background:#EBF3FC;color:var(--info)}
 
     /* ── BUTTONS ── */
     .btn-sm{padding:6px 12px;font-size:.76rem;border-radius:6px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;transition:.15s;white-space:nowrap}
@@ -223,7 +224,27 @@
       input,select,textarea{font-size:16px!important}
       .btn-sm{padding:9px 14px;min-height:36px}
       .icon-btn{width:40px;height:40px}
-      .topbar{padding:14px 16px}
+      /* A topbar tem 4 blocos (avatar+nome, botão, engrenagem, sair) que
+         não cabem numa tela de celular — em vez de deixar quebrar linha de
+         forma imprevisível (o que jogava o menu de perfil pra um lugar
+         errado), escondemos o texto do nome/cargo e encurtamos os botões,
+         mantendo tudo numa linha só. */
+      .topbar{flex-wrap:nowrap;gap:8px;padding:10px 12px}
+      .brand p{display:none}
+      .brand h1{font-size:1.15rem}
+      .topbar-actions{gap:6px}
+      .topbar-user .uname,.topbar-user .urole,.topbar-user>span:last-child{display:none}
+      .topbar-user{padding:4px;gap:0}
+      .btn-novo-ag{padding:8px 10px;font-size:0}
+      .btn-novo-ag::before{content:"+";font-size:1.1rem;font-weight:700}
+      .btn-logout:not(.btn-novo-ag){padding:8px 10px;font-size:0}
+      .btn-logout:not(.btn-novo-ag)::before{content:"🚪";font-size:.95rem}
+      /* O dropdown de perfil usava position:absolute ancorado no avatar —
+         quando a topbar ficava apertada isso jogava o menu pra um canto
+         errado da tela. Fixo na viewport resolve de vez, independente de
+         como a topbar se organiza. */
+      .profile-dropdown{position:fixed;top:60px;right:10px;left:10px;min-width:auto}
+      .settings-menu{position:fixed;top:60px;right:10px;left:auto}
       .kpi-grid{grid-template-columns:1fr 1fr}
       .agenda-cols{grid-template-columns:repeat(2,1fr)}
       .agenda-day{min-height:auto}
@@ -270,7 +291,7 @@
         </div>
       </div>
     </div>
-    <button class="btn-logout" onclick="abrirModalNovoAg()" style="background:var(--rose);border-color:var(--rose)">+ Novo Agendamento</button>
+    <button class="btn-logout btn-novo-ag" onclick="abrirModalNovoAg()" style="background:var(--rose);border-color:var(--rose)">+ Novo Agendamento</button>
     <div style="position:relative">
       <button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
       <div class="settings-menu" id="settingsMenu">
@@ -462,7 +483,7 @@
    ============================================================================ */
 
 // ── PROTEÇÃO DE ROTA ─────────────────────────────────────────────────────────
-const SESSAO_ATIVA = DB.get('tapph_session');
+const SESSAO_ATIVA = Tenant.getSessaoValida();
 if(!SESSAO_ATIVA){
   window.location.href = 'login.html';
   throw new Error('Sessão não encontrada — redirecionando para login.html');
@@ -537,7 +558,7 @@ function renderListaHoje(){
       ${badgeHTML(a.status)}
       <div class="acoes">
         <button class="btn-sm btn-view" onclick="abrirDetalhe(${a.id})">Ver</button>
-        ${a.status !== 'concluido' ? `<button class="btn-sm btn-done" onclick="marcarConcluido(${a.id})">✓ Concluir</button>` : ''}
+        ${a.status !== 'concluido' ? `<button class="btn-sm btn-done" onclick="marcarConcluido(${a.id})">✓ Concluir</button>` : `<button class="btn-sm btn-view" onclick="pedirAvaliacao(${a.id})">📩 Pedir avaliação</button>`}
       </div>
     </div>`).join('');
 }
@@ -674,6 +695,7 @@ function abrirDetalhe(id){
     <div><span class="lbl">Data / Hora</span><br>${fmtData(a.data)} às ${a.hora}</div>
     <div><span class="lbl">Pagamento</span><br>${pagLabel(a.pagamento)}</div>
     ${a.obs ? `<div style="grid-column:1/-1"><span class="lbl">Observações</span><br>${escapeHTML(a.obs)}</div>` : ''}
+    ${a.status === 'concluido' ? `<div style="grid-column:1/-1;margin-top:4px"><button class="btn-sm btn-view" onclick="pedirAvaliacao(${a.id})">📩 Pedir avaliação</button></div>` : ''}
   `;
   document.getElementById('selectStatus').value = a.status || 'pendente';
   openOverlay('modalDet');
@@ -705,6 +727,53 @@ function marcarConcluido(id){
   renderTudo();
   toast('✅ Atendimento marcado como concluído!');
 }
+
+/* ============================================================================
+   CONVITE PARA AVALIAÇÃO (FASE 4)
+   ----------------------------------------------------------------------------
+   Só disponível para agendamentos já concluídos. Monta o link de
+   avaliacao.html com os dados de exibição embutidos na própria URL (serviço,
+   nome do profissional, data, cliente) — avaliacao.html é uma página pública
+   que roda no dispositivo do CLIENTE, sem acesso ao localStorage do salão,
+   então tudo que ela precisa mostrar tem que vir da URL, não de uma consulta
+   local (ver nota "TIER 0" em shared.js, bloco Avaliações).
+
+   Reaproveita o mesmo padrão de link absoluto já usado em admin.html
+   (renderUnidades) e o mesmo padrão de wa.me já usado no projeto inteiro.
+   ============================================================================ */
+function pedirAvaliacao(id){
+  const a = getAgendamentos().find(x => x.id === id);
+  if(!a || a.status !== 'concluido') return;
+
+  const empresa = Tenant.getEmpresaAtiva();
+  const unidade = (Tenant.getUnidades() || []).find(u => u.id === a.unidadeId) || Tenant.getUnidadePrincipal();
+  const wppSalao = ((unidade && unidade.whatsapp) || '').replace(/\D/g, '');
+  const wppCliente = (a.clienteWpp || '').replace(/\D/g, '');
+
+  if(!wppSalao){
+    toast('⚠️ Cadastre o WhatsApp da unidade antes de enviar convites de avaliação.');
+    return;
+  }
+  if(!wppCliente){
+    toast('⚠️ Este cliente não tem WhatsApp cadastrado neste agendamento.');
+    return;
+  }
+
+  const baseUrl = `${location.origin}${location.pathname.replace(/colab\.html$/, '')}avaliacao.html`;
+  const linkAvaliacao = `${baseUrl}?empresa=${encodeURIComponent(empresa ? empresa.slug : '')}`
+    + `&ag=${a.id}&colab=${MEU_COLABORADOR.id}`
+    + `&nomeColab=${encodeURIComponent(MEU_COLABORADOR.nome)}`
+    + `&servico=${encodeURIComponent(a.servico)}`
+    + `&data=${encodeURIComponent(fmtData(a.data))}`
+    + `&cliente=${encodeURIComponent(a.clienteNome || '')}`
+    + `&wpp=${wppSalao}`;
+
+  const texto = `Oi, ${a.clienteNome ? a.clienteNome.split(' ')[0] : ''}! 😊 Que bom te ver por aqui. `
+    + `Podemos contar com sua avaliação sobre o atendimento? Leva menos de 1 minuto:\n${linkAvaliacao}`;
+
+  window.open(`https://wa.me/55${wppCliente}?text=${encodeURIComponent(texto)}`, '_blank');
+}
+
 
 // ── RENDER GERAL ─────────────────────────────────────────────────────────────
 function renderTudo(){

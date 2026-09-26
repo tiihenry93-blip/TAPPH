@@ -1,11 +1,738 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8"/>
-  <meta http-equiv="refresh" content="0; url=login.html"/>
-  <title>TAPPH</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TAPPH — Sistema de Gestão para Salões, Barbearias e Estúdios de Beleza</title>
+<meta name="description" content="TAPPH é o sistema completo de gestão para salões de beleza, barbearias, estúdios e clínicas de estética: agenda inteligente, CRM, financeiro, comissões e agendamento online. Teste grátis por 30 dias.">
+<meta name="theme-color" content="#2C2420">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="TAPPH — Gestão completa para salões e estúdios de beleza">
+<meta property="og:description" content="Agenda, clientes, financeiro e agendamento online em um único sistema. Teste grátis por 30 dias, sem cartão de crédito.">
+<meta property="og:locale" content="pt_BR">
+
+<script>
+  // Aplica o tema salvo ANTES da página pintar, evitando flash de tema claro.
+  (function(){
+    try{
+      if(localStorage.getItem('tapph_theme') === 'dark'){
+        document.documentElement.setAttribute('data-theme','dark');
+      }
+    }catch(e){}
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================================
+   TAPPH — Landing Page (index.html)
+   ----------------------------------------------------------------------------
+   Reaproveita integralmente o design system de admin.html / login.html:
+   mesmas variáveis de cor, mesmas fontes (Fraunces + DM Sans), mesmo sistema
+   de tema claro/escuro, e os mesmos componentes visuais (.btn, .card, .kpi,
+   .badge, sidebar, avatar) — para que a Landing pareça parte do mesmo
+   produto, não uma página promocional genérica colada por fora.
+
+   Página pública e independente: assim como agendamento.html, não carrega
+   shared.js. Não altera nenhuma outra tela do sistema.
+   ============================================================================ */
+
+:root{
+  --rose:#C9847A;--rose-dark:#A8665D;--blush:#F5EAE7;
+  --cream:#FBF8F6;--charcoal:#2C2420;--muted:#8A7570;
+  --border:#E8D8D4;--white:#fff;
+  --success:#5A8A70;--danger:#B85A50;--info:#3B82C4;--warn:#E5A020;
+  --purple:#8B5CF6;
+  /* Texto sobre superfícies coloridas e fundo do "chrome" atrás do hero —
+     não trocam com o tema, ficam fora do bloco [data-theme="dark"]. */
+  --on-color:#fff;--chrome-bg:#2C2420;
+}
+[data-theme="dark"]{
+  --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
+  --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+  --rose-dark:#D99A8E;--danger:#E08579;--info:#7FB3E8;
+  --purple:#B39DDB;--success:#7FC49A;
+}
+[data-theme="dark"] .badge-confirm{background:#1E2A38;color:#7FB3E8}
+[data-theme="dark"] .badge-done{background:#1C2E22;color:#7FC49A}
+[data-theme="dark"] .badge-pending{background:#3A2E14;color:#F0C36B}
+[data-theme="dark"] .lp-mock{box-shadow:0 30px 90px rgba(0,0,0,.55)}
+[data-theme="dark"] .lp-nav.scrolled{background:rgba(28,23,20,.92)}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+body{font-family:'DM Sans',sans-serif;color:var(--charcoal);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.font-display{font-family:'Fraunces',serif}
+
+/* ── BOTÕES (idênticos a admin.html) ── */
+.btn{padding:12px 24px;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:8px;text-decoration:none;letter-spacing:.01em}
+.btn-rose{background:var(--rose);color:var(--on-color)}
+.btn-rose:hover{background:var(--rose-dark);transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--charcoal)}
+.btn-ghost:hover{border-color:var(--muted)}
+.btn-lg{padding:15px 30px;font-size:1rem}
+.btn-on-dark{border-color:rgba(255,255,255,.25);color:#fff}
+.btn-on-dark:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.06)}
+/* #btnEntrarNav mantém a variante clara (var(--charcoal)/var(--border), já
+   sensível ao tema) fora do estado on-dark; só assume o estilo claro-sobre-
+   escuro enquanto o nav está sobre o hero, evitando texto branco sobre o
+   fundo claro do nav ao rolar a página. */
+.lp-nav:not(.on-dark) #btnEntrarNav.btn-on-dark{border-color:var(--border);color:var(--charcoal)}
+.lp-nav:not(.on-dark) #btnEntrarNav.btn-on-dark:hover{border-color:var(--muted);background:var(--blush)}
+
+/* ── BADGES (idênticos a admin.html) ── */
+.badge{display:inline-block;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px}
+.badge-confirm{background:#EBF3FC;color:var(--info)}
+.badge-pending{background:#FEF3E2;color:var(--warn)}
+.badge-done{background:#EBF5EE;color:var(--success)}
+
+/* ── CARD (idêntico a admin.html) ── */
+.card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:22px 24px}
+
+/* ── CONFIGURAÇÕES / TEMA (mesmo padrão de login.html/admin.html) ── */
+.icon-btn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;transition:.15s;flex-shrink:0}
+.icon-btn:hover{background:var(--blush);border-color:var(--rose)}
+/* #btnSettings segue o mesmo padrão do #btnEntrarNav: branco apenas sobre o
+   hero escuro; fora daí usa o .icon-btn padrão (já sensível ao tema). */
+.lp-nav.on-dark #btnSettings{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.lp-nav.on-dark #btnSettings:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
+.settings-menu{position:absolute;top:calc(100% + 10px);right:0;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.16);padding:8px;min-width:190px;z-index:400;display:none}
+.settings-menu.open{display:block}
+.settings-menu-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:6px 10px 8px}
+.settings-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border:none;background:none;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:500;color:var(--charcoal);transition:.15s}
+.settings-opt:hover{background:var(--cream)}
+.settings-opt.active{background:var(--blush);color:var(--rose-dark);font-weight:700}
+.settings-opt .check{margin-left:auto;font-size:.8rem;opacity:0;color:var(--rose)}
+.settings-opt.active .check{opacity:1}
+
+/* ── SCROLL REVEAL ── */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:translateY(0)}
+
+/* ══════════════════════════ NAV ══════════════════════════ */
+.lp-nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:18px 0;transition:background .25s,box-shadow .25s,padding .25s}
+.lp-nav.scrolled{background:rgba(251,248,246,.92);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--border);padding:12px 0}
+.lp-nav .wrap{display:flex;align-items:center;justify-content:space-between}
+.lp-logo{display:flex;align-items:center;gap:8px;text-decoration:none}
+.lp-logo .ico{font-size:1.15rem}
+.lp-logo h1{font-family:'Fraunces',serif;font-size:1.35rem;letter-spacing:.03em;color:var(--charcoal)}
+.lp-nav.on-dark .lp-logo h1{color:#fff}
+.lp-logo h1 span{color:var(--rose)}
+.lp-links{display:flex;align-items:center;gap:30px}
+.lp-links a{font-size:.86rem;font-weight:600;text-decoration:none;color:var(--charcoal);opacity:.75;transition:opacity .15s}
+.lp-links a:hover{opacity:1}
+.lp-nav.on-dark .lp-links a{color:#fff}
+.lp-actions{display:flex;align-items:center;gap:12px}
+.lp-burger{display:none;width:38px;height:38px;border-radius:9px;border:1.5px solid var(--border);background:var(--white);align-items:center;justify-content:center;font-size:1.1rem;cursor:pointer}
+.lp-mobile-menu{display:none;position:fixed;top:0;right:0;bottom:0;width:78%;max-width:320px;background:var(--white);z-index:300;box-shadow:-16px 0 50px rgba(0,0,0,.2);padding:24px;flex-direction:column;gap:4px;transform:translateX(100%);transition:transform .25s ease}
+.lp-mobile-menu.open{display:flex;transform:translateX(0)}
+.lp-mobile-menu a{padding:14px 8px;font-weight:600;text-decoration:none;color:var(--charcoal);border-bottom:1px solid var(--border)}
+.lp-mobile-close{align-self:flex-end;width:36px;height:36px;border:none;background:var(--blush);border-radius:50%;font-size:1rem;cursor:pointer;margin-bottom:12px}
+.lp-scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:290}
+.lp-scrim.open{display:block}
+
+/* ══════════════════════════ HERO ══════════════════════════ */
+.lp-hero{position:relative;background:var(--chrome-bg);overflow:hidden;padding:158px 0 120px;color:#fff}
+.lp-orbs{position:absolute;inset:0;pointer-events:none}
+.lp-orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.22}
+.lp-orb1{width:560px;height:560px;background:var(--rose);top:-160px;left:-140px;animation:lpFloat1 14s ease-in-out infinite}
+.lp-orb2{width:460px;height:460px;background:#8B5CF6;bottom:-160px;right:-120px;animation:lpFloat2 17s ease-in-out infinite}
+.lp-orb3{width:340px;height:340px;background:#5A8A70;top:30%;left:60%;animation:lpFloat3 12s ease-in-out infinite}
+@keyframes lpFloat1{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,35px)}}
+@keyframes lpFloat2{0%,100%{transform:translate(0,0)}50%{transform:translate(-35px,-45px)}}
+@keyframes lpFloat3{0%,100%{transform:translate(0,0)}50%{transform:translate(25px,-25px)}}
+
+.lp-hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.lp-eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);padding:7px 14px;border-radius:30px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#E9C9C2;margin-bottom:22px}
+.lp-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--rose)}
+.lp-hero h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(2.1rem,4.2vw,3.4rem);line-height:1.1;letter-spacing:-.01em;margin-bottom:20px}
+.lp-hero h1 em{font-style:italic;color:#E3A69B}
+.lp-hero p.lead{font-size:1.08rem;color:rgba(255,255,255,.72);max-width:520px;margin-bottom:34px;line-height:1.65}
+.lp-hero-ctas{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.lp-hero-trust{font-size:.78rem;color:rgba(255,255,255,.5);display:flex;align-items:center;gap:8px}
+.lp-hero-trust b{color:rgba(255,255,255,.85)}
+
+/* mockup "browser chrome" com a UI real do produto */
+.lp-mock{position:relative;background:var(--white);border-radius:16px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45);transform:rotate(0.4deg)}
+.lp-mock-bar{display:flex;align-items:center;gap:6px;padding:11px 14px;background:var(--cream);border-bottom:1px solid var(--border)}
+.lp-mock-dot{width:9px;height:9px;border-radius:50%;background:var(--border)}
+.lp-mock-url{margin-left:10px;font-size:.68rem;color:var(--muted);background:var(--white);border:1px solid var(--border);padding:3px 10px;border-radius:20px}
+.lp-mock-body{display:flex}
+.lp-mock-side{width:54px;background:var(--chrome-bg);padding:14px 0;display:flex;flex-direction:column;align-items:center;gap:14px;flex-shrink:0}
+.lp-mock-side .ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.lp-mock-side .ico.active{background:var(--rose)}
+.lp-mock-side .ico:not(.active){color:rgba(255,255,255,.45)}
+.lp-mock-main{flex:1;padding:16px 18px;min-width:0}
+.lp-mock-title{font-family:'Fraunces',serif;font-weight:600;font-size:1rem;margin-bottom:12px;color:var(--charcoal)}
+.lp-mock-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.lp-mock-kpi{background:var(--cream);border:1px solid var(--border);border-radius:9px;padding:10px 12px;position:relative;overflow:hidden}
+.lp-mock-kpi::after{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--rose)}
+.lp-mock-kpi .l{font-size:.56rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px}
+.lp-mock-kpi .v{font-size:1.05rem;font-weight:700;color:var(--charcoal)}
+.lp-mock-row{display:flex;align-items:center;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--border);font-size:.76rem}
+.lp-mock-row:last-child{border-bottom:none}
+.lp-mock-client{display:flex;align-items:center;gap:8px}
+.lp-mock-avatar{width:24px;height:24px;border-radius:50%;background:var(--blush);color:var(--rose-dark);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;flex-shrink:0}
+.lp-float-card{position:absolute;background:var(--white);border:1px solid var(--border);border-radius:11px;padding:11px 14px;box-shadow:0 14px 34px rgba(0,0,0,.22);display:flex;align-items:center;gap:10px;animation:lpBob 5s ease-in-out infinite}
+.lp-float-1{top:-22px;right:-18px}
+.lp-float-2{bottom:-20px;left:-24px;animation-delay:.6s}
+.lp-float-ic{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0}
+.lp-float-t{font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.lp-float-v{font-size:.82rem;font-weight:700;color:var(--charcoal)}
+@keyframes lpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+/* ══════════════════════════ SECTION SHELL ══════════════════════════ */
+.lp-section{padding:100px 0}
+.lp-section-alt{background:var(--white)}
+.lp-head{text-align:center;max-width:640px;margin:0 auto 56px}
+.lp-kicker{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--rose-dark);margin-bottom:12px}
+.lp-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(1.7rem,3vw,2.35rem);letter-spacing:-.01em;margin-bottom:14px}
+.lp-head p{color:var(--muted);font-size:1rem;line-height:1.65}
+
+/* ── BENEFÍCIOS ── */
+.lp-feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lp-feature{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:26px 24px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.lp-feature:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(44,36,32,.08);border-color:var(--rose)}
+.lp-feature .ico{width:44px;height:44px;border-radius:11px;background:var(--blush);color:var(--rose-dark);display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:16px}
+.lp-feature h3{font-family:'Fraunces',serif;font-size:1.08rem;font-weight:600;margin-bottom:8px}
+.lp-feature p{font-size:.88rem;color:var(--muted);line-height:1.6}
+
+/* ── COMO FUNCIONA ── */
+.lp-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative}
+/* Linha única e contínua ligando o centro do passo 1 ao centro do passo 3,
+   passando pelo centro do passo 2. Cada .lp-step tem padding:0 26px e o
+   círculo (.lp-step-num) mede 52px, então o centro do círculo fica a
+   26px(padding) + 26px(metade do círculo) = 52px do início de cada coluna.
+   Como as 3 colunas têm a mesma largura, a distância entre o centro do
+   passo 1 e o do passo 3 é sempre 2/3 da largura do container — por isso
+   left fixo (52px) + width em % (66.6667%) funcionam em qualquer largura. */
+.lp-steps::before{content:'';position:absolute;top:26px;left:52px;width:66.6667%;height:1px;background:repeating-linear-gradient(90deg,var(--border) 0 8px,transparent 8px 14px);z-index:0}
+/* z-index explícito é necessário aqui: .lp-step recebe a classe .reveal, que
+   aplica transform (translateY) ao ser revelado — isso já cria um stacking
+   context próprio. Sem um z-index explícito, esse contexto ficava no nível
+   implícito (~0), pintado ANTES do ::before (z-index:1), fazendo a linha
+   aparecer na frente dos círculos. Com z-index:1 aqui, .lp-step (e o número
+   dentro dele) passa a ser comparado no mesmo nível da linha e vence. */
+.lp-step{padding:0 26px;position:relative;z-index:1}
+.lp-step-num{width:52px;height:52px;border-radius:50%;background:var(--chrome-bg);color:var(--on-color);font-family:'Fraunces',serif;font-size:1.2rem;font-weight:600;display:flex;align-items:center;justify-content:center;margin-bottom:18px;position:relative;z-index:2}
+.lp-step h3{font-family:'Fraunces',serif;font-size:1.12rem;font-weight:600;margin-bottom:8px}
+.lp-step p{font-size:.9rem;color:var(--muted);line-height:1.6}
+
+/* ── DEMONSTRAÇÃO ── */
+.lp-demo-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:56px;align-items:center}
+.lp-demo-copy h2{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(1.7rem,3vw,2.2rem);letter-spacing:-.01em;margin-bottom:16px}
+.lp-demo-copy p{color:var(--muted);font-size:1rem;line-height:1.7;margin-bottom:22px}
+.lp-demo-list{display:flex;flex-direction:column;gap:14px;margin-bottom:28px}
+.lp-demo-item{display:flex;align-items:flex-start;gap:12px;font-size:.92rem}
+.lp-demo-item .chk{width:22px;height:22px;border-radius:50%;background:var(--blush);color:var(--rose-dark);display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:1px}
+
+.lp-demo-panel{background:var(--white);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 70px rgba(44,36,32,.1);overflow:hidden}
+.lp-demo-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--cream)}
+.lp-demo-tab{flex:1;text-align:center;padding:12px 6px;font-size:.74rem;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lp-demo-tab.active{color:var(--rose-dark);border-color:var(--rose);background:var(--white)}
+.lp-demo-pane{display:none;padding:22px}
+.lp-demo-pane.active{display:block}
+.lp-demo-pane .kpi-mini-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+.lp-demo-pane .kpi-mini{background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.lp-demo-pane .kpi-mini::after{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--rose)}
+.lp-demo-pane .kpi-mini .l{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.lp-demo-pane .kpi-mini .v{font-size:1.3rem;font-weight:700}
+.lp-demo-pane table{width:100%;border-collapse:collapse;font-size:.8rem}
+.lp-demo-pane th{padding:8px 6px;text-align:left;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:2px solid var(--border)}
+.lp-demo-pane td{padding:10px 6px;border-bottom:1px solid var(--border)}
+.lp-demo-avatar{width:26px;height:26px;border-radius:50%;background:var(--blush);color:var(--rose-dark);display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;font-weight:700;margin-right:8px;vertical-align:middle}
+
+/* ── RECURSOS (chips) ── */
+.lp-chip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lp-chip{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:11px;padding:16px 18px}
+.lp-chip .ico{font-size:1.1rem;width:30px;text-align:center;flex-shrink:0}
+.lp-chip span.t{font-size:.9rem;font-weight:600}
+
+/* ── TESTE GRÁTIS BANNER ── */
+.lp-trial{background:linear-gradient(135deg,var(--blush),var(--cream));border:1px solid var(--border);border-radius:20px;padding:48px 56px;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.lp-trial h2{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:600;margin-bottom:8px}
+.lp-trial p{color:var(--muted);font-size:.94rem}
+.lp-trial-badges{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.lp-trial-badge{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:.76rem;font-weight:700;color:var(--rose-dark);display:flex;align-items:center;gap:6px}
+
+/* ── CTA FINAL ── */
+.lp-cta-final{background:var(--chrome-bg);border-radius:24px;padding:70px 40px;text-align:center;position:relative;overflow:hidden}
+.lp-cta-final .lp-orb{opacity:.16}
+.lp-cta-final h2{position:relative;z-index:2;font-family:'Fraunces',serif;color:#fff;font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:600;letter-spacing:-.01em;margin-bottom:14px}
+.lp-cta-final p{position:relative;z-index:2;color:rgba(255,255,255,.68);max-width:480px;margin:0 auto 30px;font-size:1rem}
+.lp-cta-final .btn{position:relative;z-index:2}
+
+/* ── FOOTER ── */
+.lp-footer{background:var(--chrome-bg);color:rgba(255,255,255,.6);padding:64px 0 28px;margin-top:0}
+.lp-footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px;padding-bottom:40px;border-bottom:1px solid rgba(255,255,255,.1)}
+.lp-footer-brand h1{font-family:'Fraunces',serif;font-size:1.3rem;color:#fff;letter-spacing:.03em;margin-bottom:10px}
+.lp-footer-brand h1 span{color:var(--rose)}
+.lp-footer-brand p{font-size:.84rem;line-height:1.6;max-width:260px}
+.lp-footer-col h4{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.4);margin-bottom:16px}
+.lp-footer-col a{display:block;font-size:.86rem;text-decoration:none;color:rgba(255,255,255,.65);margin-bottom:11px;transition:color .15s}
+.lp-footer-col a:hover{color:#fff}
+/* Itens do footer ainda não disponíveis (sem link funcional) — mesmo peso
+   visual dos links, porém sem interação e com contraste reduzido para
+   indicar o estado "em breve". */
+.lp-footer-col .lp-footer-soon{display:block;font-size:.86rem;color:rgba(255,255,255,.35);margin-bottom:11px;cursor:default}
+.lp-footer-brand .lp-footer-tagline{font-weight:600;color:rgba(255,255,255,.85);margin-bottom:6px}
+.lp-footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:24px;font-size:.78rem;color:rgba(255,255,255,.4);flex-wrap:wrap;gap:10px}
+
+/* ══════════════════════════ RESPONSIVO ══════════════════════════ */
+@media(max-width:980px){
+  .lp-hero-grid{grid-template-columns:1fr}
+  .lp-hero-grid .lp-hero-visual{order:-1}
+  .lp-mock{max-width:480px;margin:0 auto}
+  .lp-links{display:none}
+  .lp-burger{display:flex}
+  .lp-feature-grid{grid-template-columns:1fr 1fr}
+  .lp-steps{grid-template-columns:1fr}
+  .lp-steps::before{display:none}
+  .lp-step{padding:0}
+  .lp-demo-grid{grid-template-columns:1fr}
+  .lp-chip-grid{grid-template-columns:1fr 1fr}
+  .lp-footer-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+  .wrap{padding:0 20px}
+  .lp-hero{padding:130px 0 80px}
+  .lp-hero-ctas .btn{flex:1;justify-content:center}
+  .lp-hero-ctas{width:100%}
+  .lp-section{padding:70px 0}
+  .lp-feature-grid{grid-template-columns:1fr}
+  .lp-chip-grid{grid-template-columns:1fr}
+  .lp-trial{padding:34px 26px;flex-direction:column;text-align:center;justify-content:center}
+  .lp-cta-final{padding:50px 24px}
+  .lp-footer-grid{grid-template-columns:1fr;gap:28px}
+  .lp-mock-kpis{grid-template-columns:1fr 1fr}
+  .lp-float-card{display:none}
+  .lp-demo-pane .kpi-mini-grid{grid-template-columns:1fr 1fr}
+}
+</style>
 </head>
 <body>
-  <p>Redirecionando… <a href="login.html">clique aqui se não for automático</a>.</p>
+
+<!-- ══════════════════════════ NAV ══════════════════════════ -->
+<nav class="lp-nav on-dark" id="lpNav">
+  <div class="wrap">
+    <a href="#top" class="lp-logo">
+      <span class="ico">✂️</span>
+      <h1><span>TAPPH</span></h1>
+    </a>
+    <div class="lp-links">
+      <a href="#recursos">Recursos</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#demonstracao">Demonstração</a>
+      <a href="#teste-gratis">Teste grátis</a>
+    </div>
+    <div class="lp-actions">
+      <a href="login.html" class="btn btn-ghost btn-on-dark" id="btnEntrarNav">Entrar</a>
+      <a href="login.html?modo=criar-conta" class="btn btn-rose">Criar meu salão</a>
+      <div style="position:relative">
+        <button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
+        <div class="settings-menu" id="settingsMenu">
+          <div class="settings-menu-title">Tema</div>
+          <button class="settings-opt" id="opt-light" onclick="setTema('light')">
+            <span>☀️</span><span>Claro</span><span class="check">✓</span>
+          </button>
+          <button class="settings-opt" id="opt-dark" onclick="setTema('dark')">
+            <span>🌙</span><span>Escuro</span><span class="check">✓</span>
+          </button>
+        </div>
+      </div>
+      <button class="lp-burger" onclick="toggleMobileMenu(true)" aria-label="Abrir menu">☰</button>
+    </div>
+  </div>
+</nav>
+
+<div class="lp-scrim" id="lpScrim" onclick="toggleMobileMenu(false)"></div>
+<div class="lp-mobile-menu" id="lpMobileMenu">
+  <button class="lp-mobile-close" onclick="toggleMobileMenu(false)" aria-label="Fechar menu">✕</button>
+  <a href="#recursos" onclick="toggleMobileMenu(false)">Recursos</a>
+  <a href="#como-funciona" onclick="toggleMobileMenu(false)">Como funciona</a>
+  <a href="#demonstracao" onclick="toggleMobileMenu(false)">Demonstração</a>
+  <a href="#teste-gratis" onclick="toggleMobileMenu(false)">Teste grátis</a>
+  <a href="login.html" style="margin-top:14px">Entrar</a>
+  <a href="login.html?modo=criar-conta" style="color:var(--rose-dark);font-weight:700">Criar meu salão →</a>
+</div>
+
+<!-- ══════════════════════════ HERO ══════════════════════════ -->
+<header class="lp-hero" id="top">
+  <div class="lp-orbs">
+    <div class="lp-orb lp-orb1"></div>
+    <div class="lp-orb lp-orb2"></div>
+    <div class="lp-orb lp-orb3"></div>
+  </div>
+  <div class="wrap lp-hero-grid">
+    <div class="lp-hero-copy">
+      <div class="lp-eyebrow"><span class="dot"></span> Feito para salões, barbearias e estúdios de beleza</div>
+      <h1>Sua agenda, seus clientes e seu financeiro, <em>organizados em um só lugar.</em></h1>
+      <p class="lead">O TAPPH é o sistema de gestão completo para quem vive de agenda cheia: agendamento online, CRM, comissões e financeiro — sem planilha, sem caderninho e sem horário duplicado.</p>
+      <div class="lp-hero-ctas">
+        <a href="login.html?modo=criar-conta" class="btn btn-rose btn-lg">Criar meu salão →</a>
+        <a href="#demonstracao" class="btn btn-ghost btn-lg btn-on-dark">Ver como funciona</a>
+      </div>
+      <div class="lp-hero-trust"><b>30 dias grátis</b> · sem cartão de crédito · cancele quando quiser</div>
+    </div>
+
+    <div class="lp-hero-visual">
+      <div class="lp-mock">
+        <div class="lp-mock-bar">
+          <span class="lp-mock-dot" style="background:#E08579"></span>
+          <span class="lp-mock-dot" style="background:#F0C36B"></span>
+          <span class="lp-mock-dot" style="background:#7FC49A"></span>
+          <span class="lp-mock-url">app.tapph.com/admin</span>
+        </div>
+        <div class="lp-mock-body">
+          <div class="lp-mock-side">
+            <div class="ico active">📊</div>
+            <div class="ico">📅</div>
+            <div class="ico">👥</div>
+            <div class="ico">🧑‍🤝‍🧑</div>
+            <div class="ico">💰</div>
+          </div>
+          <div class="lp-mock-main">
+            <div class="lp-mock-title">Dashboard</div>
+            <div class="lp-mock-kpis">
+              <div class="lp-mock-kpi"><div class="l">Ticket médio</div><div class="v">R$ 87</div></div>
+              <div class="lp-mock-kpi"><div class="l">Ocupação</div><div class="v">76%</div></div>
+              <div class="lp-mock-kpi"><div class="l">Recorrentes</div><div class="v">68%</div></div>
+            </div>
+            <div class="lp-mock-row">
+              <div class="lp-mock-client"><span class="lp-mock-avatar">JS</span> Juliana Santos — Corte + Escova</div>
+              <span class="badge badge-confirm">Confirmado</span>
+            </div>
+            <div class="lp-mock-row">
+              <div class="lp-mock-client"><span class="lp-mock-avatar">MO</span> Marcos Oliveira — Barba</div>
+              <span class="badge badge-pending">Pendente</span>
+            </div>
+            <div class="lp-mock-row">
+              <div class="lp-mock-client"><span class="lp-mock-avatar">CL</span> Carla Lima — Manicure</div>
+              <span class="badge badge-done">Concluído</span>
+            </div>
+          </div>
+        </div>
+        <div class="lp-float-card lp-float-1">
+          <div class="lp-float-ic" style="background:#E9F7EF;color:var(--success)">💬</div>
+          <div><div class="lp-float-t">WhatsApp</div><div class="lp-float-v">Lembrete enviado</div></div>
+        </div>
+        <div class="lp-float-card lp-float-2">
+          <div class="lp-float-ic" style="background:var(--blush);color:var(--rose-dark)">🔗</div>
+          <div><div class="lp-float-t">Novo agendamento</div><div class="lp-float-v">via portal online</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════════════ BENEFÍCIOS ══════════════════════════ -->
+<section class="lp-section" id="recursos">
+  <div class="wrap">
+    <div class="lp-head reveal">
+      <div class="lp-kicker">Por que TAPPH</div>
+      <h2>Tudo que o dia a dia do salão precisa, sem depender de planilha</h2>
+      <p>Cada tela do TAPPH nasceu de um problema real de quem administra agenda, equipe e caixa ao mesmo tempo.</p>
+    </div>
+    <div class="lp-feature-grid">
+      <div class="lp-feature reveal">
+        <div class="ico">📅</div>
+        <h3>Agenda Inteligente</h3>
+        <p>A agenda interna e o agendamento online do cliente conversam em tempo real — sem risco de dois clientes no mesmo horário.</p>
+      </div>
+      <div class="lp-feature reveal">
+        <div class="ico">🧑‍🤝‍🧑</div>
+        <h3>Gestão de Clientes</h3>
+        <p>Histórico completo de cada cliente: serviços preferidos, profissional de preferência e quanto já gastou no seu salão.</p>
+      </div>
+      <div class="lp-feature reveal">
+        <div class="ico">👥</div>
+        <h3>Gestão de Profissionais</h3>
+        <p>Cadastre a equipe, defina os serviços e a comissão de cada um, e acompanhe atendimentos concluídos por profissional.</p>
+      </div>
+      <div class="lp-feature reveal">
+        <div class="ico">💰</div>
+        <h3>Financeiro</h3>
+        <p>Repasses, formas de pagamento e taxa de cancelamento calculados automaticamente, mês a mês, sem planilha paralela.</p>
+      </div>
+      <div class="lp-feature reveal">
+        <div class="ico">📈</div>
+        <h3>CRM &amp; Relatórios</h3>
+        <p>Descubra quem sumiu há mais de 45 dias e chame de volta direto pelo WhatsApp, com um clique.</p>
+      </div>
+      <div class="lp-feature reveal">
+        <div class="ico">🔗</div>
+        <h3>Agendamento Online</h3>
+        <p>Um link só seu, pronto pra compartilhar no Instagram e no WhatsApp. O cliente agenda sozinho, 24 horas por dia.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ COMO FUNCIONA ══════════════════════════ -->
+<section class="lp-section lp-section-alt" id="como-funciona">
+  <div class="wrap">
+    <div class="lp-head reveal">
+      <div class="lp-kicker">Como funciona</div>
+      <h2>Do cadastro ao primeiro agendamento em poucos minutos</h2>
+      <p>Configure seu negócio, cadastre sua equipe e compartilhe seu link de agendamento.</p>
+    </div>
+    <div class="lp-steps">
+      <div class="lp-step reveal">
+        <div class="lp-step-num">1</div>
+        <h3>Criar conta</h3>
+        <p>Informe seu e-mail e o nome do seu negócio. Sem burocracia, sem cartão de crédito.</p>
+      </div>
+      <div class="lp-step reveal">
+        <div class="lp-step-num">2</div>
+        <h3>Cadastrar salão</h3>
+        <p>Adicione seus serviços, sua equipe e seus horários de atendimento.</p>
+      </div>
+      <div class="lp-step reveal">
+        <div class="lp-step-num">3</div>
+        <h3>Compartilhar link</h3>
+        <p>Publique seu link no Instagram e no WhatsApp. Seus clientes já podem agendar sozinhos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ DEMONSTRAÇÃO ══════════════════════════ -->
+<section class="lp-section" id="demonstracao">
+  <div class="wrap lp-demo-grid">
+    <div class="lp-demo-copy reveal">
+      <div class="lp-kicker">Demonstração</div>
+      <h2>Não é um conceito. É o produto real.</h2>
+      <p>As telas abaixo usam os mesmos componentes do painel administrativo do TAPPH — o que você vê aqui é exatamente o que você vai usar no seu salão a partir do primeiro dia.</p>
+      <div class="lp-demo-list">
+        <div class="lp-demo-item"><span class="chk">✓</span> Dashboard com KPIs de ticket médio, ocupação e cancelamento</div>
+        <div class="lp-demo-item"><span class="chk">✓</span> CRM com clientes em risco e sugestão de contato via WhatsApp</div>
+        <div class="lp-demo-item"><span class="chk">✓</span> Financeiro com repasses por profissional e forma de pagamento</div>
+        <div class="lp-demo-item"><span class="chk">✓</span> Tema claro e escuro em todas as telas</div>
+      </div>
+      <a href="login.html?modo=criar-conta" class="btn btn-rose">Testar agora →</a>
+    </div>
+
+    <div class="lp-demo-panel reveal">
+      <div class="lp-demo-tabs">
+        <div class="lp-demo-tab active" data-pane="pane-dash" onclick="setDemoTab(this)">Dashboard</div>
+        <div class="lp-demo-tab" data-pane="pane-crm" onclick="setDemoTab(this)">CRM</div>
+        <div class="lp-demo-tab" data-pane="pane-fin" onclick="setDemoTab(this)">Financeiro</div>
+      </div>
+
+      <div class="lp-demo-pane active" id="pane-dash">
+        <div class="kpi-mini-grid">
+          <div class="kpi-mini"><div class="l">Ticket médio</div><div class="v">R$ 87,00</div></div>
+          <div class="kpi-mini"><div class="l">Taxa de ocupação</div><div class="v">76%</div></div>
+          <div class="kpi-mini"><div class="l">Cancelamento</div><div class="v">4,2%</div></div>
+          <div class="kpi-mini"><div class="l">Novos clientes</div><div class="v">+12</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Cliente</th><th>Serviço</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><span class="lp-demo-avatar">JS</span>Juliana Santos</td><td>Corte + Escova</td><td><span class="badge badge-confirm">Confirmado</span></td></tr>
+            <tr><td><span class="lp-demo-avatar">MO</span>Marcos Oliveira</td><td>Barba</td><td><span class="badge badge-pending">Pendente</span></td></tr>
+            <tr><td><span class="lp-demo-avatar">CL</span>Carla Lima</td><td>Manicure</td><td><span class="badge badge-done">Concluído</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lp-demo-pane" id="pane-crm">
+        <div class="kpi-mini-grid">
+          <div class="kpi-mini"><div class="l">Clientes ativos</div><div class="v">184</div></div>
+          <div class="kpi-mini"><div class="l">Em risco (45d+)</div><div class="v">9</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Cliente</th><th>Última visita</th><th>Ação</th></tr></thead>
+          <tbody>
+            <tr><td><span class="lp-demo-avatar">RP</span>Renata Paiva</td><td>52 dias atrás</td><td><span class="badge" style="background:#E9F7EF;color:var(--success)">Chamar no WhatsApp</span></td></tr>
+            <tr><td><span class="lp-demo-avatar">TF</span>Thiago Ferreira</td><td>3 dias atrás</td><td><span class="badge badge-confirm">Recorrente</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lp-demo-pane" id="pane-fin">
+        <div class="kpi-mini-grid">
+          <div class="kpi-mini"><div class="l">Receita do mês</div><div class="v">R$ 14.320</div></div>
+          <div class="kpi-mini"><div class="l">Repasses</div><div class="v">R$ 5.180</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Profissional</th><th>Forma pagto.</th><th>Repasse</th></tr></thead>
+          <tbody>
+            <tr><td><span class="lp-demo-avatar">AC</span>Ana Costa</td><td>Pix</td><td>R$ 1.240</td></tr>
+            <tr><td><span class="lp-demo-avatar">BD</span>Bruno Dias</td><td>Crédito</td><td>R$ 980</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ RECURSOS COMPLETOS ══════════════════════════ -->
+<section class="lp-section lp-section-alt">
+  <div class="wrap">
+    <div class="lp-head reveal">
+      <div class="lp-kicker">O que vem incluso</div>
+      <h2>Um sistema completo, não um punhado de módulos soltos</h2>
+    </div>
+    <div class="lp-chip-grid">
+      <div class="lp-chip reveal"><span class="ico">📅</span><span class="t">Agenda</span></div>
+      <div class="lp-chip reveal"><span class="ico">👥</span><span class="t">Profissionais</span></div>
+      <div class="lp-chip reveal"><span class="ico">🧑‍🤝‍🧑</span><span class="t">Clientes</span></div>
+      <div class="lp-chip reveal"><span class="ico">💰</span><span class="t">Financeiro</span></div>
+      <div class="lp-chip reveal"><span class="ico">📈</span><span class="t">CRM</span></div>
+      <div class="lp-chip reveal"><span class="ico">🤝</span><span class="t">Comissões</span></div>
+      <div class="lp-chip reveal"><span class="ico">📊</span><span class="t">Relatórios</span></div>
+      <div class="lp-chip reveal"><span class="ico">🔗</span><span class="t">Portal de Agendamento</span></div>
+      <div class="lp-chip reveal"><span class="ico">💬</span><span class="t">Integração com WhatsApp</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ TESTE GRÁTIS ══════════════════════════ -->
+<section class="lp-section" id="teste-gratis" style="padding-top:0">
+  <div class="wrap">
+    <div class="lp-trial reveal">
+      <div>
+        <h2>30 dias grátis para testar com o seu salão de verdade.</h2>
+        <p>Cadastre seus serviços, sua equipe e comece a receber agendamentos ainda hoje.</p>
+        <div class="lp-trial-badges">
+          <span class="lp-trial-badge">✓ Sem cartão de crédito</span>
+          <span class="lp-trial-badge">✓ Cancele quando quiser</span>
+          <span class="lp-trial-badge">✓ Suporte direto com a equipe</span>
+        </div>
+      </div>
+      <a href="login.html?modo=criar-conta" class="btn btn-rose btn-lg">Criar meu salão →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ CTA FINAL ══════════════════════════ -->
+<section class="lp-section" style="padding-top:0">
+  <div class="wrap">
+    <div class="lp-cta-final reveal">
+      <div class="lp-orbs">
+        <div class="lp-orb lp-orb1" style="width:400px;height:400px"></div>
+        <div class="lp-orb lp-orb2" style="width:340px;height:340px"></div>
+      </div>
+      <h2>Comece gratuitamente.</h2>
+      <p>Sem planilha, sem caderninho, sem horário duplicado. Seu salão organizado desde o primeiro agendamento.</p>
+      <a href="login.html?modo=criar-conta" class="btn btn-rose btn-lg">Criar meu salão →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ FOOTER ══════════════════════════ -->
+<footer class="lp-footer">
+  <div class="wrap">
+    <div class="lp-footer-grid">
+      <div class="lp-footer-brand">
+        <h1><span>TAPPH</span></h1>
+        <p class="lp-footer-tagline">Gestão simples para negócios de beleza.</p>
+        <p>Agendamentos, equipe, clientes e gestão em um só lugar.</p>
+      </div>
+      <div class="lp-footer-col">
+        <h4>Produto</h4>
+        <a href="#recursos">Recursos</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#teste-gratis">Teste grátis</a>
+        <a href="login.html">Entrar</a>
+      </div>
+      <div class="lp-footer-col">
+        <h4>Empresa</h4>
+        <a href="mailto:contato@tapph.com">Contato</a>
+        <span class="lp-footer-soon">Instagram — Em breve</span>
+      </div>
+      <div class="lp-footer-col">
+        <h4>Legal</h4>
+        <a href="termos.html">Termos de uso</a>
+        <a href="privacidade.html">Privacidade</a>
+      </div>
+    </div>
+    <div class="lp-footer-bottom">
+      <span>© 2026 TAPPH. Todos os direitos reservados.</span>
+      <span>Feito para quem vive de agenda cheia.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── NAV: sombra/fundo ao rolar + estado on-dark do hero ─────────────────────
+const lpNav = document.getElementById('lpNav');
+function onScrollNav(){
+  const y = window.scrollY;
+  lpNav.classList.toggle('scrolled', y > 40);
+  lpNav.classList.toggle('on-dark', y <= 40);
+}
+window.addEventListener('scroll', onScrollNav, { passive:true });
+onScrollNav();
+
+// ── MENU MOBILE ──────────────────────────────────────────────────────────
+function toggleMobileMenu(open){
+  document.getElementById('lpMobileMenu').classList.toggle('open', open);
+  document.getElementById('lpScrim').classList.toggle('open', open);
+}
+
+// ── DEMONSTRAÇÃO: tabs ───────────────────────────────────────────────────
+function setDemoTab(el){
+  document.querySelectorAll('.lp-demo-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.lp-demo-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(el.dataset.pane).classList.add('active');
+}
+
+// ── CONFIGURAÇÕES / TEMA (mesmo padrão de login.html/admin.html) ────────
+function toggleSettingsMenu(){
+  document.getElementById('settingsMenu').classList.toggle('open');
+}
+document.addEventListener('click', function(e){
+  const btn  = document.getElementById('btnSettings');
+  const menu = document.getElementById('settingsMenu');
+  if(menu && menu.classList.contains('open') && !btn.contains(e.target) && !menu.contains(e.target)){
+    menu.classList.remove('open');
+  }
+});
+function setTema(tema){
+  if(tema === 'dark'){
+    document.documentElement.setAttribute('data-theme','dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try{ localStorage.setItem('tapph_theme', tema); }catch(e){}
+  atualizarMenuTema();
+}
+function atualizarMenuTema(){
+  const atual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  document.getElementById('opt-light').classList.toggle('active', atual === 'light');
+  document.getElementById('opt-dark').classList.toggle('active', atual === 'dark');
+}
+atualizarMenuTema();
+
+// ── SCROLL REVEAL ─────────────────────────────────────────────────────────
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduceMotion){
+  document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
+} else {
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold:.12, rootMargin:'0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+}
+</script>
 </body>
 </html>

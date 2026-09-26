@@ -25,6 +25,7 @@
       --border:#E8D8D4;--white:#fff;
       --success:#5A8A70;--danger:#B85A50;--info:#3B82C4;--warn:#E5A020;
       --purple:#8B5CF6;--sidebar:220px;--sidebar-collapsed:60px;
+      --score-risco:#C9791E; /* único tom da régua do TAPPH Score que não tinha variável própria (VIP/Fiel reaproveitam --success, Regular reaproveita --warn, Recuperação reaproveita --danger) */
       /* Texto sobre superfícies coloridas (botões rose, badges de status
          etc.) — fica branco sempre, nos dois temas, então não vive dentro
          do bloco [data-theme="dark"] como --white/--charcoal. */
@@ -42,16 +43,24 @@
     [data-theme="dark"]{
       --cream:#1C1714;--white:#26201C;--charcoal:#F2E9E5;
       --muted:#B3A29B;--border:#40352E;--blush:#3A2B27;
+      /* Cores de destaque (preço, avatar, status) foram pensadas pra fundo
+         claro — no fundo escuro, ficam com contraste baixo demais pra
+         texto (ex: rose-dark caía pra 3:1 sobre blush escuro, abaixo do
+         mínimo legível). Aqui elas clareiam só nesse tema, mantendo a
+         mesma função visual. */
+      --rose-dark:#D99A8E;--danger:#E08579;--info:#7FB3E8;
+      --score-risco:#E8A662;
+      --purple:#B39DDB;--success:#7FC49A;
     }
     [data-theme="dark"] aside,
     [data-theme="dark"] #toast{
       --white:#fff;--charcoal:#2C2420;
     }
-    [data-theme="dark"] .badge-confirm{background:#1E2A38;color:#7FB3E8}
+    [data-theme="dark"] .badge-confirm{background:#1C2E22;color:#7FC49A}
     [data-theme="dark"] .badge-pending{background:#3A2E14;color:#F0C36B}
-    [data-theme="dark"] .badge-done{background:#1C2E22;color:#7FC49A}
     [data-theme="dark"] .badge-cancel{background:#331D1B;color:#E08579}
-    [data-theme="dark"] .badge-remark{background:#2A2340;color:#B39DDB}
+    [data-theme="dark"] .badge-score-risco{background:#3A2410;color:#E8A662}
+    [data-theme="dark"] .badge-remark{background:#1E2A38;color:#7FB3E8}
     [data-theme="dark"] .btn-del{background:#331D1B}
     [data-theme="dark"] .btn-view{background:#1E2A38}
     [data-theme="dark"] .cal-cell.today{background:#3A2B27}
@@ -186,6 +195,40 @@
     .settings-opt:hover{background:var(--cream)}
     .settings-opt.active{background:var(--blush);color:var(--rose-dark);font-weight:700}
     .settings-opt .check{margin-left:auto;font-size:.8rem;opacity:0;color:var(--rose)}
+
+    /* ── SINO DE ALERTAS (Central de Atenção Operacional) ──────────────────
+     * Reaproveita o mesmo padrão visual do settings-menu (superfície branca,
+     * borda, sombra, cantos arredondados) — só a largura e o conteúdo interno
+     * mudam, porque aqui listamos grupos de situações, não opções de tema. */
+    .bell-badge{
+      position:absolute;top:-4px;right:-4px;
+      min-width:16px;height:16px;padding:0 3px;
+      border-radius:50%;background:var(--danger);color:var(--on-color);
+      font-size:.62rem;font-weight:800;line-height:16px;text-align:center;
+      box-shadow:0 0 0 2px var(--white);
+    }
+    .alertas-menu{
+      position:absolute;top:calc(100% + 10px);right:0;background:var(--white);
+      border:1px solid var(--border);border-radius:12px;
+      box-shadow:0 12px 40px rgba(0,0,0,.16);padding:8px;
+      width:340px;max-width:calc(100vw - 32px);max-height:420px;overflow-y:auto;
+      z-index:400;display:none;
+    }
+    .alertas-menu.open{display:block}
+    .alertas-menu-title{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:6px 10px 10px}
+    .alerta-item{
+      display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+      padding:10px 10px;border:none;background:none;border-radius:8px;cursor:pointer;
+      font-family:'DM Sans',sans-serif;transition:.15s;margin-bottom:2px;
+    }
+    .alerta-item:hover{background:var(--cream)}
+    .alerta-item .ic{font-size:1rem;flex-shrink:0;margin-top:1px}
+    .alerta-item .txt{flex:1;min-width:0}
+    .alerta-item .titulo{font-size:.86rem;font-weight:700;color:var(--charcoal)}
+    .alerta-item .desc{font-size:.74rem;color:var(--muted);margin-top:2px}
+    .alerta-item .cta{font-size:.72rem;font-weight:700;color:var(--rose-dark);margin-top:4px}
+    .alertas-vazio{text-align:center;padding:28px 14px;color:var(--muted);font-size:.84rem}
+    .alertas-vazio .ic{font-size:1.6rem;margin-bottom:8px;display:block}
     .settings-opt.active .check{opacity:1}
 
     /* ── CONTENT ── */
@@ -232,11 +275,12 @@
 
     /* ── BADGE / STATUS ── */
     .badge{display:inline-block;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px}
-    .badge-confirm{background:#EBF3FC;color:var(--info)}
+    .badge-confirm{background:#EBF5EE;color:var(--success)}
     .badge-pending{background:#FEF3E2;color:var(--warn)}
-    .badge-done{background:#EBF5EE;color:var(--success)}
+    .badge-done{background:var(--border);color:var(--muted)}
     .badge-cancel{background:#FAEAEA;color:var(--danger)}
-    .badge-remark{background:#F3EFFE;color:var(--purple)}
+    .badge-score-risco{background:#FDECD8;color:#C9791E}
+    .badge-remark{background:#EBF3FC;color:var(--info)}
 
     /* ── BUTTONS ── */
     .btn{padding:9px 18px;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .15s}
@@ -346,9 +390,13 @@
     .chart-bar-val{font-size:.62rem;color:var(--charcoal);font-weight:600}
 
     /* ── CRM ── */
-    .client-card{background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start;cursor:pointer;transition:.15s}
+    .client-card{background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;gap:14px;align-items:center;cursor:pointer;transition:.15s}
     .client-card:hover{border-color:var(--rose);background:var(--blush)}
-    .client-avatar{width:42px;height:42px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;color:var(--rose-dark);flex-shrink:0}
+    .client-avatar-wrap{position:relative;width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+    .score-ring{position:absolute;inset:0;transform:rotate(-90deg)}
+    .score-ring-bg{fill:none;stroke:var(--border);stroke-width:3}
+    .score-ring-fg{fill:none;stroke-width:3;stroke-linecap:round}
+    .client-avatar{width:38px;height:38px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center;font-size:.84rem;font-weight:700;color:var(--rose-dark);flex-shrink:0;position:relative}
     .client-avatar.st-inativo{background:#FEF3E2;color:#B8860B}
     .client-avatar.st-bloqueado{background:#E8E5E2;color:var(--muted)}
     [data-theme="dark"] .client-avatar.st-inativo{background:#3A2E14;color:#F0C36B}
@@ -356,14 +404,15 @@
     .client-stat-warn{color:var(--warn)!important}
     .client-stat-warn .ico-warn{margin-right:2px}
     .client-info{flex:1;min-width:0}
-    .client-name{font-weight:600;font-size:.95rem;margin-bottom:3px}
+    .client-name-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+    .client-name{font-weight:600;font-size:.95rem}
+    .score-pill{font-size:.66rem;padding:2px 8px}
     .client-meta{font-size:.76rem;color:var(--muted)}
-    .client-stats{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
-    .client-stat{font-size:.72rem;color:var(--muted)}
-    .client-stat strong{color:var(--charcoal)}
     .client-blocked{opacity:.5}
     .client-blocked .client-name::after{content:' 🚫';font-size:.8rem}
-    .client-card-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+    .client-card-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+    .client-card-arrow{font-size:1rem;color:var(--muted);transition:.15s}
+    .client-card:hover .client-card-arrow{color:var(--rose);transform:translateX(2px)}
 
     /* ── DRAWER CRM ── */
     .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(44,36,32,.4);z-index:300;transition:.2s}
@@ -389,6 +438,13 @@
     .drawer-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
     .drawer-stat{background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
     .drawer-stat .lbl{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+
+    /* ── TAPPH SCORE (card de destaque no drawer do CRM) ── */
+    .score-card{background:var(--blush);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:18px;display:flex;align-items:center;gap:16px}
+    .score-circle{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:1.3rem;font-weight:700;color:#fff;flex-shrink:0}
+    .score-card .info{flex:1;min-width:0}
+    .score-card .titulo{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:4px}
+    .score-card .classificacao{font-size:.92rem;font-weight:700}
     .drawer-stat .val{font-family:'DM Sans',sans-serif;font-size:1.15rem;font-weight:700;letter-spacing:-.01em;color:var(--charcoal)}
 
     .hist-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.84rem}
@@ -509,6 +565,19 @@
       cursor:pointer;
     }
     .kc-status-select:focus{border-color:var(--rose);outline:none}
+    /* Mesmos tons suaves já usados nos badges (.badge-pending/.badge-confirm/
+       .badge-done/.badge-remark/.badge-cancel) — reaproveitados aqui via
+       data-status para o select fechado refletir o status atual do card,
+       sem duplicar a lógica de status (o valor já vem de g.status). */
+    .kc-status-select[data-status="pendente"]{background:#FEF3E2;color:var(--warn);border-color:#F0D9A8}
+    .kc-status-select[data-status="confirmado"]{background:#EBF5EE;color:var(--success);border-color:#C9E0D1}
+    .kc-status-select[data-status="concluido"]{background:var(--border);color:var(--muted);border-color:var(--border)}
+    .kc-status-select[data-status="remarcado"]{background:#EBF3FC;color:var(--info);border-color:#C7DEF3}
+    .kc-status-select[data-status="cancelado"]{background:#FAEAEA;color:var(--danger);border-color:#F0CFC9}
+    [data-theme="dark"] .kc-status-select[data-status="pendente"]{background:#3A2E14;color:#F0C36B;border-color:#5A4820}
+    [data-theme="dark"] .kc-status-select[data-status="confirmado"]{background:#1C2E22;color:#7FC49A;border-color:#2F4A38}
+    [data-theme="dark"] .kc-status-select[data-status="remarcado"]{background:#1E2A38;color:#7FB3E8;border-color:#2F4560}
+    [data-theme="dark"] .kc-status-select[data-status="cancelado"]{background:#331D1B;color:#E08579;border-color:#5A2E28}
     .kanban-empty{
       text-align:center;padding:28px 10px;
       color:var(--muted);font-size:.78rem;
@@ -535,6 +604,7 @@
          toca num campo. Forçando 16px só aqui, sem mudar a densidade visual
          no desktop. */
       input,select,textarea{font-size:16px!important}
+      #grid-backup{grid-template-columns:1fr!important}
       /* Botões pequenos (Editar/Excluir/×) são fáceis de errar no dedo —
          aumenta a área de toque sem mudar a densidade no desktop. */
       .btn-sm{padding:9px 14px;min-height:36px}
@@ -544,7 +614,15 @@
       .topbar-actions{order:2;flex:1 1 100%;justify-content:flex-end}
       .topbar-actions .btn-rose{padding:9px 14px;font-size:.78rem}
       .content{padding:16px}
-      .kpi-grid,.fin-kpi{grid-template-columns:1fr!important}
+      .kpi-grid{grid-template-columns:1fr!important}
+      /* Financeiro tem 7 KPIs — em 1 coluna só ficava um scroll enorme.
+         2 colunas com padding/fonte reduzidos deixa mais compacto, igual
+         ao resto do app. */
+      .fin-kpi{grid-template-columns:1fr 1fr!important;gap:10px}
+      .fin-kpi .kpi{padding:14px 14px}
+      .fin-kpi .kpi-value{font-size:1.25rem}
+      .fin-kpi .kpi-label{font-size:.6rem;margin-bottom:6px}
+      .fin-kpi .kpi-sub,.fin-kpi .kpi-trend{font-size:.62rem}
       .drawer-stat-grid{grid-template-columns:1fr}
       .cards-grid{grid-template-columns:1fr}
       .filter-bar{flex-direction:column;align-items:stretch}
@@ -602,6 +680,15 @@
       <span class="ico">💰</span><span class="nav-label">Financeiro</span>
     </a>
     <div class="nav-section">Sistema</div>
+    <a class="nav-item" data-label="Unidades" onclick="show('unidades')">
+      <span class="ico">🏠</span><span class="nav-label">Unidades</span>
+    </a>
+    <a class="nav-item" data-label="Usuários" onclick="show('usuarios')">
+      <span class="ico">🔐</span><span class="nav-label">Usuários</span>
+    </a>
+    <a class="nav-item" data-label="Backup" onclick="show('backup')">
+      <span class="ico">💾</span><span class="nav-label">Backup</span>
+    </a>
     <a class="nav-item" data-label="Portal Cliente" href="agendamento.html" target="_blank">
       <span class="ico">🔗</span><span class="nav-label">Portal Cliente</span>
     </a>
@@ -621,7 +708,18 @@
   <div class="topbar">
     <h2 id="page-title">Dashboard</h2>
     <div class="topbar-actions">
+      <select id="seletorUnidade" onchange="onMudaVisaoUnidade()" style="display:none;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;color:var(--charcoal);background:var(--white);cursor:pointer"></select>
       <button class="btn btn-rose" onclick="openNovoAg()">+ Novo Agendamento</button>
+      <div style="position:relative">
+        <button class="icon-btn" id="btnAlertas" onclick="toggleAlertasMenu()" title="Central de Atenção" aria-label="Central de Atenção">
+          🔔
+          <span class="bell-badge" id="bellBadge" style="display:none">0</span>
+        </button>
+        <div class="alertas-menu" id="alertasMenu">
+          <div class="alertas-menu-title">Central de Atenção</div>
+          <div id="alertasMenuBody"><!-- preenchido via JS --></div>
+        </div>
+      </div>
       <div style="position:relative">
         <button class="icon-btn" id="btnSettings" onclick="toggleSettingsMenu()" title="Configurações" aria-label="Configurações">⚙️</button>
         <div class="settings-menu" id="settingsMenu">
@@ -791,6 +889,38 @@
       <div id="colab-cards-wrap">
         <div class="cards-grid" id="colab-cards"></div>
       </div>
+
+      <div class="card" style="margin-top:20px">
+        <div class="card-head">
+          <div class="card-title"><span class="dot"></span>Matriz de Competências</div>
+        </div>
+        <p style="font-size:.8rem;color:var(--muted);margin:0 0 12px">Quais profissionais atendem cada serviço — ajuda a identificar dependência de uma única pessoa.</p>
+        <div id="matriz-competencias-wrap"></div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <div class="card-head">
+          <div class="card-title"><span class="dot"></span>⭐ Avaliações</div>
+        </div>
+        <p style="font-size:.8rem;color:var(--muted);margin:0 0 12px">
+          Avaliações enviadas pelos clientes via WhatsApp após o atendimento. Cole abaixo o código recebido para importar.
+          <span title="O TAPPH ainda não tem um backend compartilhado entre o dispositivo do cliente e o do salão — por isso a avaliação chega por WhatsApp e precisa ser importada aqui manualmente. Isso é temporário: veja mais detalhes no código-fonte (shared.js, bloco 'Avaliações')." style="cursor:help">ℹ️</span>
+        </p>
+
+        <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+          <textarea id="protocolo-avaliacao-input" placeholder="Cole aqui o texto recebido do cliente pelo WhatsApp..." style="flex:1;min-width:240px;min-height:44px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.85rem;resize:vertical"></textarea>
+          <button class="btn btn-rose" style="align-self:flex-start" onclick="importarAvaliacaoUI()">Importar avaliação</button>
+        </div>
+        <div id="avaliacoes-import-msg"></div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+          <label style="font-size:.8rem;color:var(--muted)">Filtrar por profissional:</label>
+          <select id="avaliacoes-filtro-colab" onchange="renderAvaliacoes()" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.82rem"></select>
+        </div>
+
+        <div id="avaliacoes-metricas" style="font-size:.82rem;color:var(--muted);margin-bottom:12px"></div>
+        <div id="avaliacoes-lista-wrap"></div>
+      </div>
     </div>
 
     <!-- ══════════════ CRM ══════════════ -->
@@ -814,6 +944,7 @@
           <option value="sumido">Ordenar: Mais tempo sem voltar</option>
           <option value="gasto">Ordenar: Maior gasto</option>
           <option value="visitas">Ordenar: Mais visitas</option>
+          <option value="score">Ordenar: TAPPH Score</option>
         </select>
         <button class="btn btn-ghost" onclick="limparFiltrosCRM()">Limpar</button>
         <button class="btn btn-ghost" onclick="exportarClientesCRM()" title="Exporta a lista de clientes filtrada/ordenada como está na tela">📊 Exportar</button>
@@ -863,6 +994,58 @@
             <tbody id="tb-repasses"></tbody>
             <tfoot id="tf-repasses"></tfoot>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ USUÁRIOS ══════════════ -->
+    <div class="section" id="sec-usuarios">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+        <p style="font-size:.84rem;color:var(--muted);max-width:520px">Quem tem acesso ao painel do seu salão. Proprietário e Gerente entram aqui; Profissional só enxerga a própria agenda.</p>
+        <button class="btn btn-rose" onclick="openUsuarioModal()">+ Convidar usuário</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Nome</th><th>E-mail</th><th>Papel</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody id="tb-usuarios"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ UNIDADES ══════════════ -->
+    <div class="section" id="sec-unidades">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+        <p style="font-size:.84rem;color:var(--muted);max-width:520px">As unidades/filiais do seu negócio. Cada uma tem sua própria equipe, agenda e financeiro.</p>
+        <button class="btn btn-rose" onclick="openUnidadeModal()" id="btn-nova-unidade">+ Nova unidade</button>
+      </div>
+      <div id="grid-unidades" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px"></div>
+    </div>
+
+    <!-- ══════════════ BACKUP ══════════════ -->
+    <div class="section" id="sec-backup">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" id="grid-backup">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px"><span class="dot"></span>Exportar</div>
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px">Baixa um arquivo JSON com todos os dados da empresa — equipe, agenda, clientes e financeiro. Guarde em local seguro: o arquivo contém dados de acesso.</p>
+          <div class="form-field" id="campo-escopo-backup" style="display:none;margin-bottom:14px">
+            <label>O que exportar</label>
+            <select id="bk-escopo">
+              <option value="">Empresa inteira (todas as unidades)</option>
+            </select>
+          </div>
+          <button class="btn btn-rose" onclick="exportarBackupUI()">⬇ Baixar backup</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px"><span class="dot"></span>Restaurar</div>
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px">Importa um arquivo de backup gerado pelo TAPPH. Se os dados dessa empresa já existirem neste dispositivo, você vai precisar confirmar a sobrescrita.</p>
+          <input type="file" id="bk-arquivo" accept="application/json" style="margin-bottom:14px;font-size:.82rem"/>
+          <div class="err-inline" id="bk-erro" style="display:none;color:var(--danger);font-size:.8rem;margin-bottom:10px"></div>
+          <button class="btn btn-ghost" onclick="restaurarBackupUI()">⬆ Restaurar arquivo</button>
         </div>
       </div>
     </div>
@@ -930,7 +1113,7 @@
     <p style="font-size:.8rem;color:var(--muted);margin:-10px 0 18px">Cadastro rápido com dados básicos. Para definir serviços e valores, use o <strong>Cadastro Completo</strong>.</p>
     <div class="form-grid">
       <div class="form-field"><label>Nome *</label><input id="cl-nome" placeholder="Nome completo"/></div>
-      <div class="form-field"><label>E-mail</label><input id="cl-email" type="email" placeholder="email@taph.com"/></div>
+      <div class="form-field"><label>E-mail</label><input id="cl-email" type="email" placeholder="nome@tapph.com"/></div>
       <div class="form-field"><label>WhatsApp</label><input id="cl-wpp" placeholder="(11) 9 9999-9999"/></div>
       <div class="form-field"><label>Admissão</label><input id="cl-adm" type="date"/></div>
       <div class="form-field"><label>Comissão (%)</label><input id="cl-comissao" type="number" min="0" max="100" placeholder="Ex: 40"/></div>
@@ -962,6 +1145,50 @@
   </div>
 </div>
 
+<!-- ── MODAL UNIDADE ── -->
+<div class="overlay" id="modal-unidade">
+  <div class="modal">
+    <h2 id="un-titulo-modal">Nova unidade</h2>
+    <div class="form-grid">
+      <div class="form-field full"><label>Nome *</label><input id="un-nome" placeholder="Ex.: Studio Bella - Shopping"/></div>
+      <div class="form-field full"><label>Endereço</label><input id="un-endereco" placeholder="Rua, número, bairro"/></div>
+      <div class="form-field"><label>WhatsApp</label><input id="un-whatsapp" placeholder="(11) 9 9999-9999"/></div>
+    </div>
+    <div class="err-inline" id="un-erro" style="display:none;color:var(--danger);font-size:.8rem;margin-top:10px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-unidade')">Cancelar</button>
+      <button class="btn btn-rose" onclick="salvarUnidadeModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL CONVIDAR USUÁRIO ── -->
+<div class="overlay" id="modal-usuario">
+  <div class="modal">
+    <h2 id="modal-usuario-titulo">Convidar usuário</h2>
+    <p style="font-size:.8rem;color:var(--muted);margin:-10px 0 18px">A pessoa entra em <strong>login.html</strong> com o e-mail abaixo — no primeiro acesso, o sistema pede pra ela criar a própria senha.</p>
+    <div class="form-grid">
+      <div class="form-field"><label>Papel *</label>
+        <select id="us-papel" onchange="onMudaPapelUsuario()">
+          <option value="gerente">Gerente</option>
+          <option value="profissional">Profissional</option>
+        </select>
+      </div>
+      <div class="form-field" id="us-campo-colab">
+        <label>Vincular ao colaborador *</label>
+        <select id="us-colab" onchange="onMudaColabUsuario()"><option value="">Selecione…</option></select>
+      </div>
+      <div class="form-field"><label>Nome *</label><input id="us-nome" placeholder="Nome completo"/></div>
+      <div class="form-field"><label>E-mail *</label><input id="us-email" type="email" placeholder="nome@tapph.com"/></div>
+    </div>
+    <div class="err-inline" id="us-erro" style="display:none;color:var(--danger);font-size:.8rem;margin-top:10px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-usuario')">Cancelar</button>
+      <button class="btn btn-rose" onclick="salvarUsuarioModal()">Convidar</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── MODAL DETALHE AG ── -->
 <div class="overlay" id="modal-det">
   <div class="modal">
@@ -985,6 +1212,9 @@
     <button class="drawer-close" onclick="fecharDrawerCRM()">✕</button>
   </div>
   <div class="drawer-body">
+
+    <!-- TAPPH Score -->
+    <div class="score-card" id="drw-score-card"></div>
 
     <!-- Stats rápidos -->
     <div class="drawer-stat-grid" id="drw-stats"></div>
@@ -1036,7 +1266,7 @@
 // execução do restante do script (evita renderizar o dashboard à toa antes
 // da troca de página, e evita qualquer chamada às funções de render com
 // dados que não deveriam ser exibidos sem autenticação).
-const SESSAO_ATIVA = DB.get('tapph_session');
+const SESSAO_ATIVA = Tenant.getSessaoValida();
 if(!SESSAO_ATIVA){
   window.location.href = 'login.html';
   throw new Error('Sessão não encontrada — redirecionando para login.html');
@@ -1048,25 +1278,64 @@ if(SESSAO_ATIVA.role !== 'admin'){
 }
 
 // ── NAV ────────────────────────────────────────────────────────────────────
-const TITLES = {dashboard:'Dashboard',agenda:'Agenda Semanal',agendamentos:'Agendamentos',colaboradores:'Colaboradores',crm:'Clientes (CRM)',financeiro:'Financeiro'};
+const TITLES = {dashboard:'Dashboard',agenda:'Agenda Semanal',agendamentos:'Agendamentos',colaboradores:'Colaboradores',crm:'Clientes (CRM)',financeiro:'Financeiro',usuarios:'Usuários',unidades:'Unidades',backup:'Backup'};
+
+// Sufixo "— Nome da Unidade" / "— Todas as Unidades" só aparece quando a
+// empresa já tem mais de uma unidade (evita ruído visual pra quem só tem uma).
+function tituloComUnidade(base){
+  const unidades = Tenant.getUnidades();
+  if(unidades.length <= 1) return base;
+  const visaoId = Tenant.getUnidadeVisualizacaoId();
+  if(visaoId == null) return `${base} — Todas as Unidades`;
+  const u = unidades.find(x=>x.id===visaoId);
+  return u ? `${base} — ${u.nome}` : base;
+}
+
 function show(id) {
+  if(!Tenant.getSessaoValida()){ location.href='login.html'; return; } // conta excluída/sessão expirada
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('sec-'+id).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n=>{ if(n.getAttribute('onclick')===`show('${id}')`) n.classList.add('active'); });
-  document.getElementById('page-title').textContent = TITLES[id];
+  document.getElementById('page-title').textContent = tituloComUnidade(TITLES[id]);
   if(id==='dashboard') renderDashboard();
   if(id==='agenda') renderAgenda();
   if(id==='agendamentos') renderAgendamentos();
   if(id==='colaboradores') renderColabs();
   if(id==='crm') renderCRM();
   if(id==='financeiro') renderFinanceiro();
+  if(id==='usuarios') renderUsuarios();
+  if(id==='unidades') renderUnidades();
+  if(id==='backup') renderBackup();
+  atualizarBadgeAlertas(); // Central de Atenção — mantém o contador refletindo a tela atual
 }
 function logout(){ DB.set('tapph_session',null); location.href='login.html'; }
 
+// ── SELETOR DE UNIDADE (Etapa 4) ────────────────────────────────────────────
+// Só aparece pro Proprietário (Gerente/Profissional são travados na própria
+// unidade, sem escolha) e só quando existe mais de uma unidade cadastrada.
+function initSeletorUnidade(){
+  const sel = document.getElementById('seletorUnidade');
+  const unidades = Tenant.getUnidades();
+  if(SESSAO_ATIVA.perfil !== 'proprietario' || unidades.length <= 1){
+    sel.style.display = 'none';
+    return;
+  }
+  const visaoId = Tenant.getUnidadeVisualizacaoId();
+  sel.innerHTML = '<option value="">Todas as unidades</option>' +
+    unidades.map(u=>`<option value="${u.id}" ${u.id===visaoId?'selected':''}>${escapeHTML(u.nome)}</option>`).join('');
+  sel.style.display = '';
+}
+function onMudaVisaoUnidade(){
+  const val = document.getElementById('seletorUnidade').value;
+  Tenant.setUnidadeVisualizacao(val ? Number(val) : null);
+  location.reload(); // forma simples e robusta de re-renderizar tudo (KPIs, tabelas, filtros) de forma consistente
+}
+initSeletorUnidade();
+
 // ── UTILS ──────────────────────────────────────────────────────────────────
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); }
-function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); if(typeof _syncPendente!=='undefined' && _syncPendente) sincronizarTelaAtiva(); }
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); }));
 
@@ -1118,6 +1387,36 @@ const SLOTS_POR_DIA = ((HORARIO_FECHAMENTO - HORARIO_ABERTURA) * 60) / INTERVALO
 const DIAS_RISCO_CLIENTE = 45;
 
 let dashChartDias = 7; // 7 | 30 — período do gráfico de receita
+
+// Calcula a lista de clientes em risco (sem retorno há DIAS_RISCO_CLIENTE+
+// dias, com pelo menos um atendimento concluído pago) a partir de uma lista
+// de agendamentos já no formato de getAgendamentos() — ou seja, já respeita
+// o escopo de unidade em visualização, porque quem chama esta função sempre
+// passa adiante o resultado de getAgendamentos(). Extraída de dentro de
+// renderDashboard() para ser reaproveitada também pela Central de Atenção
+// (sino) sem duplicar a regra — mesmo filtro, mesma ordenação, sem nenhuma
+// mudança de comportamento em relação ao que já existia.
+// Retorna a lista COMPLETA (sem limitar a 8) — quem exibe decide o corte.
+function calcularClientesEmRisco(ags){
+  const bloqueados = getCRMBloqueados();
+  const mapaClientes = {};
+  ags.forEach(a=>{
+    const k=a.clienteNome;
+    if(!mapaClientes[k]) mapaClientes[k]={ nome:k, wpp:a.clienteWpp||'', ags:[] };
+    mapaClientes[k].ags.push(a);
+  });
+  const hojeMs = new Date(TODAY+'T00:00:00').getTime();
+  return Object.values(mapaClientes)
+    .filter(c=>!bloqueados.includes(c.nome))
+    .map(c=>{
+      const totalGasto = c.ags.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
+      const ultimaData = c.ags.map(a=>a.data).sort().slice(-1)[0];
+      const diasSemVoltar = ultimaData ? Math.floor((hojeMs-new Date(ultimaData+'T00:00:00').getTime())/86400000) : null;
+      return { ...c, totalGasto, diasSemVoltar };
+    })
+    .filter(c=>c.diasSemVoltar!==null && c.diasSemVoltar>=DIAS_RISCO_CLIENTE && c.totalGasto>0)
+    .sort((a,b)=>b.totalGasto-a.totalGasto);
+}
 
 function renderDashboard() {
   const ags = getAgendamentos();
@@ -1257,25 +1556,11 @@ function renderDashboard() {
 
   // Clientes em risco — sem retorno há DIAS_RISCO_CLIENTE+ dias, ordenados
   // pelo quanto já gastaram (quem gastou mais é quem mais vale a pena chamar).
-  const bloqueados = getCRMBloqueados();
-  const mapaClientes = {};
-  ags.forEach(a=>{
-    const k=a.clienteNome;
-    if(!mapaClientes[k]) mapaClientes[k]={ nome:k, wpp:a.clienteWpp||'', ags:[] };
-    mapaClientes[k].ags.push(a);
-  });
-  const hojeMs = new Date(TODAY+'T00:00:00').getTime();
-  const emRisco = Object.values(mapaClientes)
-    .filter(c=>!bloqueados.includes(c.nome))
-    .map(c=>{
-      const totalGasto = c.ags.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.valor,0);
-      const ultimaData = c.ags.map(a=>a.data).sort().slice(-1)[0];
-      const diasSemVoltar = ultimaData ? Math.floor((hojeMs-new Date(ultimaData+'T00:00:00').getTime())/86400000) : null;
-      return { ...c, totalGasto, diasSemVoltar };
-    })
-    .filter(c=>c.diasSemVoltar!==null && c.diasSemVoltar>=DIAS_RISCO_CLIENTE && c.totalGasto>0)
-    .sort((a,b)=>b.totalGasto-a.totalGasto)
-    .slice(0,8);
+  // Extraído para calcularClientesEmRisco() (ver seção "CENTRAL DE ATENÇÃO
+  // OPERACIONAL" mais abaixo) para ser reaproveitado pelo sino de alertas
+  // sem duplicar a regra — mesmo filtro, mesma fonte de dado, sem mudança
+  // de comportamento aqui.
+  const emRisco = calcularClientesEmRisco(ags).slice(0,8);
 
   document.getElementById('dash-em-risco').innerHTML = emRisco.length ? emRisco.map(c=>{
     const wppLimpo = (c.wpp||'').replace(/\D/g,'');
@@ -1576,6 +1861,10 @@ function limparFiltros(){
 // ── MODAL NOVO/EDITAR AG ───────────────────────────────────────────────────
 let editAgId=null;
 function openNovoAg(){
+  if(Tenant.getUnidadeVisualizacaoId() == null && Tenant.getUnidades().length > 1){
+    toast('Selecione uma unidade específica (no topo) antes de criar um agendamento.');
+    return;
+  }
   editAgId=null;
   document.getElementById('modal-ag-title').textContent='Novo Agendamento';
   ['ag-cliente','ag-wpp','ag-email','ag-valor','ag-obs'].forEach(i=>document.getElementById(i).value='');
@@ -1663,7 +1952,7 @@ function salvarAgModal(){
 }
 function deletarAg(id){
   if(!confirm('Excluir este agendamento?'))return;
-  const snap = snapshotChaves(['agendamentos','agendamentos_admin']);
+  const snap = snapshotChaves([Tenant.chaveEmpresaAtiva('agendamentos'), Tenant.chaveEmpresaAtiva('agendamentos_admin')]);
   deletarAgendamento(id);
   renderAgendamentos(); renderDashboard();
   toastComDesfazer('🗑️ Agendamento excluído.', ()=>{
@@ -1707,6 +1996,366 @@ function iniciaisNomeColab(nome){
   return (nome||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()||'').join('');
 }
 
+// ── USUÁRIOS (Etapa 2.1 + ajustes) ──────────────────────────────────────
+function usuarioExecutorAtual(){
+  // Formato esperado por Tenant.criarUsuario/alternarAtivoUsuario/editarUsuario/
+  // resetarSenhaUsuario/listarUsuarios: {id, role, empresaId, unidadeId}.
+  // unidadeId (P1-2) é o que permite ao shared.js restringir um Gerente à
+  // própria unidade — para Proprietário é sempre null (escopo de empresa
+  // inteira, sem mudança de comportamento).
+  return { id: SESSAO_ATIVA.usuarioId, role: SESSAO_ATIVA.perfil, empresaId: SESSAO_ATIVA.empresaId, unidadeId: SESSAO_ATIVA.unidadeId };
+}
+
+let usuarioEmEdicaoId = null;
+
+function renderUsuarios(){
+  const usuarios = Tenant.listarUsuarios(SESSAO_ATIVA.empresaId, usuarioExecutorAtual()).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const ROTULO_PAPEL = { proprietario:'Proprietário(a)', gerente:'Gerente', profissional:'Profissional' };
+
+  document.getElementById('tb-usuarios').innerHTML = usuarios.length
+    ? usuarios.map(u=>{
+        const statusBadge = !u.ativo
+          ? `<span class="badge badge-cancel">Inativo</span>`
+          : u.precisaDefinirSenha
+            ? `<span class="badge badge-pending">Aguardando 1º acesso</span>`
+            : `<span class="badge badge-done">Ativo</span>`;
+        const souEu = u.id === SESSAO_ATIVA.usuarioId;
+        const acoes = [];
+        acoes.push(`<button class="btn-sm btn-edit" onclick="openUsuarioModal(${u.id})">Editar</button>`);
+        if(!souEu){
+          acoes.push(`<button class="btn-sm btn-view" onclick="resetarSenhaUsuarioUI(${u.id})">Redefinir senha</button>`);
+          acoes.push(`<button class="btn-sm ${u.ativo?'btn-del':'btn-edit'}" onclick="alternarAtivoUsuarioUI(${u.id}, ${!u.ativo})">${u.ativo?'Desativar':'Reativar'}</button>`);
+          acoes.push(`<button class="btn-sm btn-del" onclick="excluirUsuarioUI(${u.id})" title="Remove a conta de acesso de forma permanente (o cadastro operacional e o histórico são preservados)">Excluir</button>`);
+        }
+        return `<tr>
+          <td><strong>${escapeHTML(u.nome)}</strong>${souEu?' <span style="font-size:.68rem;color:var(--muted)">(você)</span>':''}</td>
+          <td style="font-size:.82rem;color:var(--muted)">${escapeHTML(u.email)}</td>
+          <td>${ROTULO_PAPEL[u.role]||u.role}</td>
+          <td>${statusBadge}</td>
+          <td style="white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap">${acoes.join('')}</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--muted)">Nenhum usuário cadastrado ainda.</td></tr>';
+}
+
+function openUsuarioModal(usuarioId){
+  usuarioEmEdicaoId = usuarioId || null;
+  const u = usuarioId ? Tenant.listarUsuarios(SESSAO_ATIVA.empresaId, usuarioExecutorAtual()).find(x=>x.id===usuarioId) : null;
+
+  document.getElementById('modal-usuario-titulo').textContent = u ? 'Editar usuário' : 'Convidar usuário';
+  document.getElementById('us-papel').value = u ? u.role : 'gerente';
+  document.getElementById('us-papel').disabled = !!u; // papel não muda numa edição — evita deixar vínculo de colaborador inconsistente
+  document.getElementById('us-nome').value = u ? u.nome : '';
+  document.getElementById('us-email').value = u ? u.email : '';
+  document.getElementById('us-email').readOnly = true; // e-mail nunca é editável (é a identidade de login)
+  document.getElementById('us-erro').style.display = 'none';
+
+  const campoColab = document.getElementById('us-campo-colab');
+  if(u){
+    campoColab.style.display = 'none'; // vínculo de colaborador não muda numa edição
+  }else{
+    document.getElementById('us-email').readOnly = false;
+    onMudaPapelUsuario();
+  }
+  openModal('modal-usuario');
+}
+
+function onMudaPapelUsuario(){
+  const papel = document.getElementById('us-papel').value;
+  const campoColab = document.getElementById('us-campo-colab');
+  campoColab.style.display = papel === 'profissional' ? '' : 'none';
+  document.getElementById('us-email').readOnly = false;
+  if(papel === 'profissional'){
+    // Só oferece colaboradores que ainda não têm usuário vinculado.
+    const usuarios = Tenant.listarUsuarios(SESSAO_ATIVA.empresaId, usuarioExecutorAtual());
+    const jaVinculados = new Set(usuarios.filter(u=>u.colaboradorId).map(u=>u.colaboradorId));
+    const disponiveis = getColabs().filter(c=>!jaVinculados.has(c.id));
+    const sel = document.getElementById('us-colab');
+    sel.innerHTML = '<option value="">Selecione…</option>' +
+      disponiveis.map(c=>`<option value="${c.id}">${escapeHTML(c.nome)}${c.email?'':' — sem e-mail cadastrado'}</option>`).join('');
+    onMudaColabUsuario();
+  }
+}
+
+function onMudaColabUsuario(){
+  const colabId = Number(document.getElementById('us-colab').value);
+  const colab = getColabs().find(c=>c.id===colabId);
+  document.getElementById('us-nome').value = colab ? colab.nome : '';
+  document.getElementById('us-email').value = colab ? (colab.email||'') : '';
+  document.getElementById('us-email').readOnly = !!colab; // trava no e-mail do colaborador — é por ele que colab.html identifica quem logou
+}
+
+async function salvarUsuarioModal(){
+  const erroEl = document.getElementById('us-erro');
+  erroEl.style.display = 'none';
+  const nome = document.getElementById('us-nome').value.trim();
+  if(!nome){ erroEl.textContent = 'Preencha o nome.'; erroEl.style.display='block'; return; }
+
+  // ── Edição: só nome muda (papel/vínculo ficam travados por segurança) ──
+  if(usuarioEmEdicaoId){
+    try{
+      Tenant.editarUsuario({ usuarioExecutor: usuarioExecutorAtual(), usuarioId: usuarioEmEdicaoId, nome });
+      closeModal('modal-usuario');
+      renderUsuarios();
+      toast('Usuário atualizado.');
+    }catch(e){
+      erroEl.textContent = e.message || 'Não foi possível atualizar.';
+      erroEl.style.display = 'block';
+    }
+    return;
+  }
+
+  // ── Convite novo ──
+  const papel = document.getElementById('us-papel').value;
+  const email = document.getElementById('us-email').value.trim();
+  if(!email){ erroEl.textContent = 'Preencha o e-mail.'; erroEl.style.display='block'; return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    erroEl.textContent = 'E-mail inválido.'; erroEl.style.display='block'; return;
+  }
+
+  let colaboradorId = null, unidadeId = undefined;
+  if(papel === 'profissional'){
+    const colabId = Number(document.getElementById('us-colab').value);
+    const colab = getColabs().find(c=>c.id===colabId);
+    if(!colab){ erroEl.textContent = 'Selecione o colaborador a vincular.'; erroEl.style.display='block'; return; }
+    if(!colab.email){ erroEl.textContent = 'Esse colaborador não tem e-mail cadastrado — edite o colaborador antes.'; erroEl.style.display='block'; return; }
+    colaboradorId = colab.id;
+    unidadeId = colab.unidadeId;
+  }
+
+  try{
+    await Tenant.criarUsuario({ usuarioCriador: usuarioExecutorAtual(), nome, email, role: papel, unidadeId, colaboradorId });
+    closeModal('modal-usuario');
+    renderUsuarios();
+    toast(`${nome} foi convidado(a). Peça pra essa pessoa entrar em login.html com o e-mail ${email}.`);
+  }catch(e){
+    erroEl.textContent = e.message || 'Não foi possível criar o usuário.';
+    erroEl.style.display = 'block';
+  }
+}
+
+async function alternarAtivoUsuarioUI(usuarioId, ativo){
+  if(!ativo && !confirm('Desativar o acesso desta pessoa? Ela não vai mais conseguir entrar no sistema.')) return;
+  try{
+    await Tenant.alternarAtivoUsuario({ usuarioExecutor: usuarioExecutorAtual(), usuarioId, ativo });
+    renderUsuarios();
+    toast(ativo ? 'Acesso reativado.' : 'Acesso desativado.');
+  }catch(e){
+    toast(e.message || 'Não foi possível alterar o acesso.');
+  }
+}
+
+// Excluir = remover a conta de acesso (permanente, com Desfazer). Difere de Desativar (reversível).
+function excluirUsuarioUI(usuarioId){
+  const alvo = Tenant.listarUsuarios(SESSAO_ATIVA.empresaId, usuarioExecutorAtual()).find(u=>u.id===usuarioId);
+  if(!alvo){ toast('Usuário não encontrado.'); return; }
+  if(!confirm(`Excluir permanentemente o usuário '${alvo.nome}'? O acesso será removido, mas o cadastro operacional e o histórico serão preservados.`)) return;
+  const snap = snapshotChaves([Tenant.chaveEmpresaAtiva('usuarios')]);
+  try{
+    Tenant.excluirUsuario({ usuarioExecutor: usuarioExecutorAtual(), usuarioId });
+  }catch(e){
+    toast(e.message || 'Não foi possível excluir o usuário.');
+    return;
+  }
+  renderUsuarios();
+  atualizarBadgeAlertas();
+  toastComDesfazer('🗑️ Usuário excluído.', ()=>{
+    restaurarSnapshot(snap);
+    renderUsuarios();
+    atualizarBadgeAlertas();
+  });
+}
+
+function resetarSenhaUsuarioUI(usuarioId){
+  if(!confirm('Redefinir a senha dessa pessoa? Ela vai precisar criar uma senha nova no próximo acesso.')) return;
+  try{
+    Tenant.resetarSenhaUsuario({ usuarioExecutor: usuarioExecutorAtual(), usuarioId });
+    renderUsuarios();
+    toast('Senha redefinida. Avise a pessoa que ela vai criar uma nova no próximo login.');
+  }catch(e){
+    toast(e.message || 'Não foi possível redefinir a senha.');
+  }
+}
+
+// ── UNIDADES (Etapa 4) ──────────────────────────────────────────────────────
+let unidadeEmEdicaoId = null;
+
+function renderUnidades(){
+  const unidades = Tenant.getUnidades();
+  const visaoId = Tenant.getUnidadeVisualizacaoId();
+  const souProprietario = SESSAO_ATIVA.perfil === 'proprietario';
+  document.getElementById('btn-nova-unidade').style.display = souProprietario ? '' : 'none';
+
+  const empresa = Tenant.getEmpresaAtiva();
+  const baseUrl = `${location.origin}${location.pathname.replace(/admin\.html$/, '')}agendamento.html`;
+
+  document.getElementById('grid-unidades').innerHTML = unidades.map(u=>{
+    const qtdColabs = getColabsBrutoParaUnidade(u.id).length;
+    const ehVisaoAtual = visaoId === u.id || (visaoId == null && unidades.length === 1);
+    const link = empresa ? `${baseUrl}?empresa=${empresa.slug}&unidade=${u.slug}` : '';
+    return `<div class="card" style="${ehVisaoAtual?'border-color:var(--rose)':''}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
+        <div>
+          <div style="font-weight:700;font-size:.95rem">${escapeHTML(u.nome)} ${u.principal?'<span class=\"badge\" style=\"background:var(--blush);color:var(--rose-dark);margin-left:4px\">Principal</span>':''}</div>
+          <div style="font-size:.78rem;color:var(--muted);margin-top:2px">${escapeHTML(u.endereco || 'Sem endereço cadastrado')}</div>
+        </div>
+      </div>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:14px">
+        ${qtdColabs} colaborador${qtdColabs===1?'':'es'} · ${u.whatsapp ? escapeHTML(u.whatsapp) : 'sem WhatsApp cadastrado'}
+      </div>
+      ${link ? `<div style="display:flex;align-items:center;gap:6px;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:7px 10px;margin-bottom:12px">
+        <input readonly value="${escapeHTML(link)}" style="flex:1;border:none;background:none;font-size:.72rem;color:var(--muted);outline:none" onclick="this.select()"/>
+        <button class="btn-sm btn-edit" style="flex-shrink:0" onclick="copiarLinkUnidade('${link.replace(/'/g,"\\'")}', this)">Copiar link</button>
+      </div>` : ''}
+      ${souProprietario ? `<button class="btn-sm btn-edit" onclick="openUnidadeModal(${u.id})">Editar</button>` : ''}
+      ${souProprietario && !u.principal ? `<button class="btn-sm btn-del" onclick="excluirUnidadeUI(${u.id})">Excluir</button>` : ''}
+    </div>`;
+  }).join('') || '<p style="color:var(--muted);padding:20px">Nenhuma unidade cadastrada.</p>';
+}
+
+function excluirUnidadeUI(unidadeId){
+  const u = Tenant.getUnidades().find(x=>x.id===unidadeId);
+  if(!u){ toast('Unidade não encontrada.'); return; }
+  if(!confirm(`Excluir permanentemente a unidade '${u.nome}'? Esta ação não poderá ser desfeita.`)) return;
+  const snap = snapshotChaves([Tenant.chaveEmpresaAtiva('unidades')]);
+  const executor = { id: SESSAO_ATIVA.usuarioId, role: SESSAO_ATIVA.perfil, empresaId: SESSAO_ATIVA.empresaId };
+  try{
+    Tenant.excluirUnidade({ usuarioExecutor: executor, unidadeId });
+  }catch(e){
+    toast(e.message || 'Não foi possível excluir a unidade.');
+    return;
+  }
+  renderUnidades();
+  initSeletorUnidade();
+  toastComDesfazer('🗑️ Unidade excluída.', ()=>{
+    restaurarSnapshot(snap);
+    renderUnidades();
+    initSeletorUnidade();
+  });
+}
+
+function copiarLinkUnidade(link, btn){
+  navigator.clipboard?.writeText(link).catch(()=>{});
+  const original = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(()=>{ btn.textContent = original; }, 1600);
+}
+
+// Contagem por unidade sem depender do filtro de visão atual (a lista deve
+// mostrar o total de CADA unidade, não só da que está sendo visualizada).
+function getColabsBrutoParaUnidade(unidadeId){
+  return getColabsBruto().filter(c=>c.unidadeId===unidadeId);
+}
+
+function openUnidadeModal(unidadeId){
+  unidadeEmEdicaoId = unidadeId || null;
+  const u = unidadeId ? Tenant.getUnidades().find(x=>x.id===unidadeId) : null;
+  document.getElementById('un-titulo-modal').textContent = u ? 'Editar unidade' : 'Nova unidade';
+  document.getElementById('un-nome').value = u ? u.nome : '';
+  document.getElementById('un-endereco').value = u ? (u.endereco||'') : '';
+  document.getElementById('un-whatsapp').value = u ? (u.whatsapp||'') : '';
+  document.getElementById('un-erro').style.display = 'none';
+  openModal('modal-unidade');
+}
+
+function salvarUnidadeModal(){
+  const erroEl = document.getElementById('un-erro');
+  erroEl.style.display = 'none';
+  const nome = document.getElementById('un-nome').value.trim();
+  const endereco = document.getElementById('un-endereco').value.trim();
+  const whatsapp = document.getElementById('un-whatsapp').value.trim();
+  if(!nome){ erroEl.textContent = 'Informe o nome da unidade.'; erroEl.style.display='block'; return; }
+
+  const executor = { id: SESSAO_ATIVA.usuarioId, role: SESSAO_ATIVA.perfil, empresaId: SESSAO_ATIVA.empresaId };
+  try{
+    if(unidadeEmEdicaoId){
+      Tenant.editarUnidade({ usuarioExecutor: executor, unidadeId: unidadeEmEdicaoId, dados: { nome, endereco, whatsapp } });
+      toast('Unidade atualizada.');
+    }else{
+      Tenant.criarUnidade({ usuarioCriador: executor, nome, endereco, whatsapp });
+      toast(`Unidade "${nome}" criada. Use o seletor no topo pra entrar nela e cadastrar a equipe.`);
+    }
+    closeModal('modal-unidade');
+    renderUnidades();
+    initSeletorUnidade(); // uma nova unidade pode fazer o seletor aparecer pela primeira vez
+  }catch(e){
+    erroEl.textContent = e.message || 'Não foi possível salvar a unidade.';
+    erroEl.style.display = 'block';
+  }
+}
+
+// ── BACKUP (Etapa 6) ─────────────────────────────────────────────────────
+function renderBackup(){
+  const unidades = Tenant.getUnidades();
+  const campo = document.getElementById('campo-escopo-backup');
+  if(unidades.length > 1){
+    document.getElementById('bk-escopo').innerHTML =
+      '<option value="">Empresa inteira (todas as unidades)</option>' +
+      unidades.map(u=>`<option value="${u.id}">Só esta unidade: ${escapeHTML(u.nome)}</option>`).join('');
+    campo.style.display = '';
+  } else {
+    campo.style.display = 'none';
+  }
+  document.getElementById('bk-erro').style.display = 'none';
+}
+
+function exportarBackupUI(){
+  try{
+    const unidades = Tenant.getUnidades();
+    const escopoVal = unidades.length > 1 ? document.getElementById('bk-escopo').value : '';
+    const unidadeId = escopoVal ? Number(escopoVal) : undefined;
+
+    const backup = Tenant.montarBackup({ usuarioExecutor: usuarioExecutorAtual(), unidadeId });
+    const empresa = Tenant.getEmpresaAtiva();
+    const dataStr = new Date().toISOString().slice(0,10);
+    const sufixoUnidade = unidadeId ? `-${(unidades.find(u=>u.id===unidadeId)||{}).slug||'unidade'}` : '';
+    const nomeArquivo = `tapph-backup-${(empresa||{}).slug||'empresa'}${sufixoUnidade}-${dataStr}.json`;
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nomeArquivo;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    toast(`Backup baixado: ${nomeArquivo}`);
+  }catch(e){
+    toast(e.message || 'Não foi possível gerar o backup.');
+  }
+}
+
+function restaurarBackupUI(){
+  const erroEl = document.getElementById('bk-erro');
+  erroEl.style.display = 'none';
+  const input = document.getElementById('bk-arquivo');
+  const arquivo = input.files && input.files[0];
+  if(!arquivo){ erroEl.textContent = 'Selecione um arquivo de backup.'; erroEl.style.display='block'; return; }
+
+  const leitor = new FileReader();
+  leitor.onload = () => {
+    let backup;
+    try{ backup = JSON.parse(leitor.result); }
+    catch(e){ erroEl.textContent = 'Arquivo inválido — não é um JSON válido.'; erroEl.style.display='block'; return; }
+
+    try{
+      let resultado = Tenant.restaurarBackup({ usuarioExecutor: usuarioExecutorAtual(), backup, sobrescrever: false });
+      if(resultado.precisaConfirmarSobrescrita){
+        const confirmar = confirm(`Já existem dados de "${resultado.empresaNome}" neste dispositivo. Restaurar vai SOBRESCREVER esses dados. Continuar?`);
+        if(!confirmar) return;
+        resultado = Tenant.restaurarBackup({ usuarioExecutor: usuarioExecutorAtual(), backup, sobrescrever: true });
+      }
+      toast(resultado.escopoParcial
+        ? `Dados parciais de "${resultado.empresaNome}" restaurados.`
+        : `"${resultado.empresaNome}" restaurada. Recarregando…`);
+      setTimeout(()=>location.reload(), 1200);
+    }catch(e){
+      erroEl.textContent = e.message || 'Não foi possível restaurar esse backup.';
+      erroEl.style.display = 'block';
+    }
+  };
+  leitor.readAsText(arquivo);
+}
+
 function renderColabs(){
   const colabs=getColabs();
 
@@ -1733,11 +2382,15 @@ function renderColabs(){
       const svcs = c.servicos||[];
       const preview = svcs.slice(0,3).map(s=>escapeHTML(s.nome)).join(' · ');
       const resto = svcs.length>3 ? ` +${svcs.length-3}` : '';
-      const concluidos = getAgendamentos().filter(a=>a.colaboradorId===c.id && a.status==='concluido').length;
+      const agsColab = getAgendamentos().filter(a=>a.colaboradorId===c.id);
+      const concluidos = agsColab.filter(a=>a.status==='concluido').length;
+      const avaliacoesColab = AvaliacaoRepository.listar({ colaboradorId:c.id, status:'publicada' });
+      const score = calcularScoreProfissional(agsColab, svcs.length, avaliacoesColab);
+      const scoreInfo = classificarScoreProfissional(score, concluidos);
       return `<div class="colab-card">
         <div class="colab-card-head">
           <div class="colab-card-avatar">${iniciaisNomeColab(c.nome)}</div>
-          <div>
+          <div style="min-width:0;flex:1">
             <div class="colab-card-name">${escapeHTML(c.nome)}</div>
             <div class="colab-card-meta">📧 ${escapeHTML(c.email||'—')}<br>📱 ${escapeHTML(c.whatsapp||'—')}</div>
           </div>
@@ -1746,6 +2399,12 @@ function renderColabs(){
           <div class="colab-card-stat"><div class="lbl">Admissão</div><div class="val">${fmtData(c.admissao)}</div></div>
           <div class="colab-card-stat"><div class="lbl">Comissão</div><div class="val" style="color:var(--success)">${c.comissao||0}%</div></div>
           <div class="colab-card-stat"><div class="lbl">Atendimentos</div><div class="val" style="color:var(--info)">${String(concluidos).padStart(2,'0')}</div></div>
+        </div>
+        <div class="colab-card-stat" style="margin-bottom:10px" title="TAPPH Score: indicador de performance baseado em dados objetivos (volume de atendimentos e abrangência de competências). Não é ranking — cada profissional é avaliado isoladamente.">
+          <div class="lbl">TAPPH Score</div>
+          <div class="val" style="color:${scoreInfo.cor}">${scoreInfo.emFormacao ? scoreInfo.label : `${score}/100`}</div>
+          ${scoreInfo.emFormacao ? '' : `<div style="font-size:.75rem;font-weight:600;color:${scoreInfo.cor};margin-top:1px">${scoreInfo.label}</div>`}
+          <div style="font-size:.7rem;color:var(--muted);margin-top:4px">${concluidos} atendimento${concluidos===1?'':'s'} · ${svcs.length} serviço${svcs.length===1?'':'s'}</div>
         </div>
         <button class="colab-chip" onclick="abrirServicosColab(${c.id})" title="Ver serviços" style="width:100%;justify-content:center;padding:8px">
           ${svcs.length ? `💇 ${svcs.length} serviços — ${preview}${resto}` : '⚠️ sem serviços cadastrados'}
@@ -1758,7 +2417,219 @@ function renderColabs(){
       </div>`;
     }).join('')
     :'<div style="text-align:center;padding:28px;color:var(--muted)">Nenhum colaborador cadastrado.</div>';
+
+  renderMatrizCompetencias();
+  renderAvaliacoes();
 }
+
+/* ============================================================================
+   MATRIZ DE COMPETÊNCIAS — UI (FASE 3)
+   ----------------------------------------------------------------------------
+   Consome montarMatrizCompetencias() (shared.js) — nenhuma lógica de
+   agrupamento/classificação é duplicada aqui, só apresentação. Card
+   renderizado abaixo da grade de colaboradores, dentro da mesma seção
+   (sec-colaboradores).
+
+   Três dimensões independentes, cada uma com seu próprio badge:
+     Cobertura   — quantos profissionais atendem (fato, não é julgamento)
+     Demanda     — quantos atendimentos concluídos no mês atual
+     Dependência — só vira alerta quando 1 profissional concentra demanda
+                   relevante; com 2+ profissionais é sempre "Controlada"
+   ============================================================================ */
+
+const COBERTURA_INFO = {
+  boa:            { label:'🟢 Boa',            badge:'badge-done' },
+  compartilhada:  { label:'🟡 Compartilhada',  badge:'badge-pending' },
+  especializada:  { label:'🟠 Especializada',  badge:'badge-score-risco' },
+};
+
+const DEMANDA_INFO = {
+  sem_demanda: { label:'⚪ Sem demanda',      badge:'badge-cancel' },
+  baixa:       { label:'🟢 Baixa demanda',    badge:'badge-done' },
+  moderada:    { label:'🟡 Demanda moderada', badge:'badge-pending' },
+  alta:        { label:'🔴 Alta demanda',     badge:'badge-score-risco' },
+};
+
+const DEPENDENCIA_INFO = {
+  controlada: { label:'🟢 Controlada', badge:'badge-done' },
+  baixa:      { label:'🟢 Baixa',      badge:'badge-done' },
+  moderada:   { label:'🟡 Moderada',   badge:'badge-pending' },
+  alta:       { label:'⚠️ Alta',       badge:'badge-score-risco' },
+};
+
+function renderMatrizCompetencias(){
+  const wrap = document.getElementById('matriz-competencias-wrap');
+  if(!wrap) return; // seção ainda não renderizada nesta view
+
+  // Período padrão = mês atual (mesmo critério já usado pelos outros
+  // indicadores de gestão do admin, ver TODAY.slice(0,7) em renderDashboard).
+  // A função já aceita um período customizado para um futuro seletor —
+  // não implementado ainda, ver calcularAtendimentosServico() em shared.js.
+  const matriz = montarMatrizCompetencias();
+
+  if(!matriz.length){
+    wrap.innerHTML = '<p style="text-align:center;padding:20px;color:var(--muted);font-size:.85rem">Cadastre serviços nos colaboradores para visualizar a Matriz de Competências.</p>';
+    return;
+  }
+
+  wrap.innerHTML = `
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Serviço</th><th>Profissionais</th><th>Atendimentos</th><th>Cobertura</th><th>Demanda</th><th>Dependência</th>
+        </tr></thead>
+        <tbody>
+          ${matriz.map(s=>{
+            const infoCob = COBERTURA_INFO[s.cobertura];
+            const infoDem = DEMANDA_INFO[s.demanda];
+            const infoDep = DEPENDENCIA_INFO[s.dependencia];
+            // Tooltip nativo (title) já usado no resto do admin (ex.: preview de
+            // serviços no card do colaborador) — aqui só reforçado visualmente
+            // com sublinhado pontilhado, pra deixar claro que é interativo,
+            // sem criar modal/tela nova.
+            const nomesProfissionais = s.profissionais.map(p=>escapeHTML(p.nome)).join('\n');
+            return `<tr>
+              <td><strong>${escapeHTML(s.nomeExibicao)}</strong></td>
+              <td>
+                <span style="cursor:help;border-bottom:1px dotted var(--muted)" title="${nomesProfissionais}">
+                  👥 ${s.qtdProfissionais}
+                </span>
+              </td>
+              <td style="text-align:center">${s.qtdAtendimentos}</td>
+              <td><span class="badge ${infoCob.badge}">${infoCob.label}</span></td>
+              <td><span class="badge ${infoDem.badge}" title="${s.qtdAtendimentos} atendimento(s) concluído(s) no mês atual">${infoDem.label}</span></td>
+              <td><span class="badge ${infoDep.badge}">${infoDep.label}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* ============================================================================
+   AVALIAÇÕES — UI de importação e moderação (FASE 4)
+   ----------------------------------------------------------------------------
+   Consome exclusivamente AvaliacaoRepository (shared.js) — nenhuma lógica de
+   validação, persistência ou multi-tenant é duplicada aqui, só apresentação
+   e o fluxo de colar/importar o protocolo Tier 0 recebido via WhatsApp.
+   ============================================================================ */
+
+const STATUS_AVALIACAO_INFO = {
+  pendente:  { label:'Pendente',  badge:'badge-pending' },
+  publicada: { label:'Publicada', badge:'badge-done' },
+  oculta:    { label:'Oculta',    badge:'badge-cancel' },
+};
+
+function importarAvaliacaoUI(){
+  const input = document.getElementById('protocolo-avaliacao-input');
+  const msgWrap = document.getElementById('avaliacoes-import-msg');
+  const texto = (input.value || '').trim();
+
+  if(!texto){
+    msgWrap.innerHTML = '<div style="background:#FBEAE8;color:var(--danger);border:1px solid #F0CFC9;border-radius:8px;padding:10px 14px;font-size:.82rem;margin-bottom:12px">Cole o texto recebido do cliente antes de importar.</div>';
+    return;
+  }
+
+  try{
+    // 1) decodifica o protocolo — só extrai o payload, ainda sem confiar nele
+    const payload = decodificarProtocoloAvaliacao(texto);
+
+    // 2) valida e persiste de fato — salvarAvaliacaoInterna() (via Repository)
+    //    revalida TUDO do zero (agendamento existe/concluído, colaborador
+    //    existe, duplicidade, nota, comentário) — o payload decodificado
+    //    nunca é tratado como autoridade, só como sugestão de dados.
+    const registro = AvaliacaoRepository.salvar({
+      agendamentoId: payload.ag,
+      colaboradorId: payload.colab,
+      servico: payload.servico,
+      clienteNome: payload.cliente,
+      nota: payload.nota,
+      comentario: payload.comentario,
+    });
+
+    input.value = '';
+    msgWrap.innerHTML = `<div style="background:var(--success-bg,#EAF3EC);color:var(--success);border:1px solid #CDE3D3;border-radius:8px;padding:10px 14px;font-size:.82rem;margin-bottom:12px">✅ Avaliação importada com sucesso (nota ${registro.nota}/5) — está como "Pendente", publique quando revisar.</div>`;
+    renderAvaliacoes();
+    // Também atualiza o card do colaborador (linha de contexto do TAPPH Score
+    // já exibe "X atendimentos · Y serviços" — não muda com avaliação nesta
+    // fase, já que o peso de avaliação continua em 0, mas mantemos a tela
+    // consistente caso o colaborador também apareça na Matriz).
+  }catch(e){
+    msgWrap.innerHTML = `<div style="background:#FBEAE8;color:var(--danger);border:1px solid #F0CFC9;border-radius:8px;padding:10px 14px;font-size:.82rem;margin-bottom:12px">❌ ${escapeHTML(e.message || 'Não foi possível importar esta avaliação.')}</div>`;
+  }
+}
+
+function moderarAvaliacao(id, novoStatus){
+  const snap = snapshotChaves([Tenant.chaveEmpresaAtiva('avaliacoes')]);
+  AvaliacaoRepository.atualizarStatus(id, novoStatus);
+  renderAvaliacoes();
+  const rotulo = novoStatus === 'publicada' ? 'publicada' : 'ocultada';
+  toastComDesfazer(`Avaliação ${rotulo}.`, ()=>{
+    restaurarSnapshot(snap);
+    renderAvaliacoes();
+  });
+}
+
+function renderAvaliacoes(){
+  const listaWrap = document.getElementById('avaliacoes-lista-wrap');
+  if(!listaWrap) return; // seção ainda não renderizada nesta view
+
+  // Popula o filtro de profissional (preserva a seleção atual, se ainda válida)
+  const selectColab = document.getElementById('avaliacoes-filtro-colab');
+  const colabs = getColabs();
+  const valorAtual = selectColab.value;
+  selectColab.innerHTML = '<option value="">Todos os profissionais</option>' +
+    colabs.map(c=>`<option value="${c.id}">${escapeHTML(c.nome)}</option>`).join('');
+  if(colabs.some(c=>String(c.id)===valorAtual)) selectColab.value = valorAtual;
+
+  const colaboradorIdFiltro = selectColab.value ? Number(selectColab.value) : undefined;
+  const avaliacoes = AvaliacaoRepository.listar(colaboradorIdFiltro != null ? { colaboradorId: colaboradorIdFiltro } : undefined)
+    .sort((a,b) => (b.criadoEm||'').localeCompare(a.criadoEm||''));
+
+  const metricas = AvaliacaoRepository.metricas(colaboradorIdFiltro);
+  const metricasWrap = document.getElementById('avaliacoes-metricas');
+  if(metricas.quantidade === 0){
+    metricasWrap.textContent = 'Ainda não há avaliações publicadas o suficiente para uma média representativa.';
+  }else if(metricas.quantidade < MIN_AVALIACOES_SCORE_CONFIAVEL){
+    metricasWrap.textContent = `⭐ Poucas avaliações ainda (${metricas.quantidade}) — média de ${metricas.mediaGeral.toFixed(1)} não é estatisticamente representativa.`;
+  }else{
+    metricasWrap.textContent = `⭐ Média de ${metricas.mediaGeral.toFixed(1)}/5 com base em ${metricas.quantidade} avaliação(ões) publicada(s).`;
+  }
+
+  if(!avaliacoes.length){
+    listaWrap.innerHTML = '<p style="text-align:center;padding:20px;color:var(--muted);font-size:.85rem">Nenhuma avaliação importada ainda.</p>';
+    return;
+  }
+
+  listaWrap.innerHTML = `
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Nota</th><th>Comentário</th><th>Profissional</th><th>Serviço</th><th>Data</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody>
+          ${avaliacoes.map(a=>{
+            const colab = colabs.find(c=>c.id===a.colaboradorId);
+            const info = STATUS_AVALIACAO_INFO[a.status] || STATUS_AVALIACAO_INFO.pendente;
+            const estrelas = '★'.repeat(a.nota) + '☆'.repeat(5-a.nota);
+            return `<tr>
+              <td style="color:var(--gold, #C9A24B);white-space:nowrap">${estrelas}</td>
+              <td style="max-width:240px;font-size:.82rem">${escapeHTML(a.comentario) || '<span style="color:var(--muted)">—</span>'}</td>
+              <td>${escapeHTML(colab ? colab.nome : '—')}</td>
+              <td>${escapeHTML(a.servico)}</td>
+              <td style="white-space:nowrap;font-size:.82rem">${fmtData((a.criadoEm||'').slice(0,10))}</td>
+              <td><span class="badge ${info.badge}">${info.label}</span></td>
+              <td style="white-space:nowrap">
+                ${a.status !== 'publicada' ? `<button class="btn-sm btn-edit" onclick="moderarAvaliacao(${a.id},'publicada')">Publicar</button>` : ''}
+                ${a.status !== 'oculta' ? `<button class="btn-sm btn-del" onclick="moderarAvaliacao(${a.id},'oculta')">Ocultar</button>` : ''}
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
 
 // Abre a caixa de visualização rápida dos serviços de um colaborador —
 // não precisa sair da tela de Colaboradores para conferir o que cada
@@ -1802,7 +2673,7 @@ function editarColab(id){
 }
 function removerColab(id){
   if(!confirm('Remover colaborador?'))return;
-  const snap = snapshotChaves(['colaboradores']);
+  const snap = snapshotChaves([Tenant.chaveEmpresaAtiva('colaboradores'), Tenant.chaveEmpresaAtiva('usuarios')]); // namespaced; usuarios porque deletarColab zera o vínculo colaboradorId
   deletarColab(id); renderColabs();
   toastComDesfazer('🗑️ Colaborador removido.', ()=>{
     restaurarSnapshot(snap);
@@ -1811,11 +2682,22 @@ function removerColab(id){
 }
 function salvarColabModal(){
   const nome=document.getElementById('cl-nome').value.trim();
+  const email=document.getElementById('cl-email').value.trim();
   if(!nome){ toast('⚠️ Informe o nome.'); return; }
+  if(email && !email.toLowerCase().endsWith('@tapph.com')){
+    toast('⚠️ O e-mail do colaborador precisa terminar em @tapph.com');
+    return;
+  }
+  // Colaborador excluído em outra aba enquanto este modal estava aberto: não "ressuscitar" o cadastro.
+  if(editColabId && !getColabsBruto().some(x=>x.id===editColabId)){
+    closeModal('modal-colab'); renderColabs();
+    toast('⚠️ Este colaborador foi excluído em outra aba.');
+    return;
+  }
   const c={
     id:editColabId||nextId(),
     nome,
-    email:document.getElementById('cl-email').value,
+    email,
     whatsapp:document.getElementById('cl-wpp').value,
     admissao:document.getElementById('cl-adm').value,
     comissao:parseFloat(document.getElementById('cl-comissao').value)||0,
@@ -1828,12 +2710,14 @@ function salvarColabModal(){
 }
 
 // ── CRM ────────────────────────────────────────────────────────────────────
-// Clientes bloqueados ficam em localStorage['crm_bloqueados'] (array de nomes)
-function getCRMBloqueados(){ try{ return JSON.parse(localStorage.getItem('crm_bloqueados')||'[]'); }catch(e){ return []; } }
-function saveCRMBloqueados(lista){ localStorage.setItem('crm_bloqueados',JSON.stringify(lista)); }
-// Edições manuais de contato ficam em localStorage['crm_edicoes'] (objeto nome->dados)
-function getCRMEdicoes(){ try{ return JSON.parse(localStorage.getItem('crm_edicoes')||'{}'); }catch(e){ return {}; } }
-function saveCRMEdicoes(obj){ localStorage.setItem('crm_edicoes',JSON.stringify(obj)); }
+// Etapa 1 (multi-tenant): overrides do CRM agora vivem em chave namespaced
+// por empresa (via Tenant.chaveEmpresaAtiva), não mais em chave fixa global.
+// Clientes bloqueados: array de nomes.
+function getCRMBloqueados(){ try{ return JSON.parse(localStorage.getItem(Tenant.chaveEmpresaAtiva('crm_bloqueados'))||'[]'); }catch(e){ return []; } }
+function saveCRMBloqueados(lista){ localStorage.setItem(Tenant.chaveEmpresaAtiva('crm_bloqueados'),JSON.stringify(lista)); }
+// Edições manuais de contato: objeto nome->dados.
+function getCRMEdicoes(){ try{ return JSON.parse(localStorage.getItem(Tenant.chaveEmpresaAtiva('crm_edicoes'))||'{}'); }catch(e){ return {}; } }
+function saveCRMEdicoes(obj){ localStorage.setItem(Tenant.chaveEmpresaAtiva('crm_edicoes'),JSON.stringify(obj)); }
 
 function buildClienteMap(){
   const ags=getAgendamentos();
@@ -1868,6 +2752,282 @@ const STATUS_CRM_INFO = {
   bloqueado: {label:'🔴 Bloqueado', badge:'badge-cancel'},
 };
 
+/* ============================================================================
+   TAPPH SCORE — Score de Relacionamento do Cliente
+   ----------------------------------------------------------------------------
+   Vive DENTRO do CRM (não é um módulo novo). Nota de 0 a 100, calculada
+   SEMPRE em tempo real a partir de "c.ags" (o histórico de agendamentos já
+   montado por buildClienteMap()) — nunca gravada em localStorage, pra nunca
+   ficar desatualizada em relação aos agendamentos reais.
+
+   Composição (soma das 4 partes, cada uma calculada por sua própria função):
+     Frequência  (recência da última visita) — até 30 pontos
+     Ticket médio (comparado à média do salão) — até 25 pontos
+     Presença     (histórico de faltas/cancelamentos) — até 20 pontos
+     Fidelidade   (tempo como cliente) — até 25 pontos
+   Total máximo: 100.
+   ============================================================================ */
+
+/**
+ * Ticket médio do cliente: soma dos valores dos atendimentos CONCLUÍDOS
+ * dividida pela quantidade de atendimentos concluídos.
+ * Cliente sem nenhum atendimento concluído tem ticket médio 0 — não existe
+ * uma quinta faixa pra esse caso na régua pedida, então ele cai naturalmente
+ * em "abaixo da média" no cálculo de pontos (ver pontuarTicketMedio).
+ * @param {Array} ags - agendamentos do cliente (mesmo formato de getAgendamentos())
+ * @returns {number} ticket médio em reais
+ */
+function calcularTicketMedio(ags){
+  const concluidos = ags.filter(a=>a.status==='concluido');
+  if(!concluidos.length) return 0;
+  return concluidos.reduce((soma,a)=>soma+a.valor,0) / concluidos.length;
+}
+
+/**
+ * Converte o ticket médio do cliente em pontos, comparando com o ticket
+ * médio do SALÃO (calculado uma vez em renderCRM e passado adiante — não é
+ * um dos 6 nomes pedidos, é um passo auxiliar de calcularScoreCliente).
+ * Banda de ±10% em torno da média do salão conta como "na média" — critério
+ * não veio especificado, escolhido pra evitar que centavos de diferença
+ * joguem o cliente pra uma faixa vizinha.
+ * @param {number} ticketCliente
+ * @param {number} ticketMedioSalao
+ * @returns {number} pontos (5, 15 ou 25)
+ */
+function pontuarTicketMedio(ticketCliente, ticketMedioSalao){
+  if(!ticketMedioSalao) return ticketCliente>0 ? 25 : 5; // salão ainda sem nenhum atendimento concluído — sem base de comparação
+  const razao = ticketCliente / ticketMedioSalao;
+  if(razao > 1.10) return 25; // acima da média
+  if(razao >= 0.90) return 15; // na média
+  return 5; // abaixo da média
+}
+
+/**
+ * Pontuação de FREQUÊNCIA: quanto mais recente a última visita, mais pontos.
+ * Reaproveita o mesmo "diasSemVoltar" já calculado pelo resto do CRM
+ * (renderCRM/abrirDrawerCRM), pra não ter duas noções diferentes de
+ * "recência" convivendo no mesmo painel.
+ * @param {number|null} diasSemVoltar - null quando o cliente nunca visitou
+ * @returns {number} pontos (0, 10, 20 ou 30)
+ */
+function calcularFrequencia(diasSemVoltar){
+  if(diasSemVoltar===null) return 0; // nunca visitou — mesmo tratamento de "mais de 90 dias"
+  if(diasSemVoltar<=30) return 30;
+  if(diasSemVoltar<=60) return 20;
+  if(diasSemVoltar<=90) return 10;
+  return 0;
+}
+
+/**
+ * Pontuação de PRESENÇA: baseada no histórico de faltas/cancelamentos.
+ * O sistema não tem um status "não compareceu" distinto de "cancelado" —
+ * usamos 'cancelado' como proxy de falta (documentado aqui de propósito,
+ * caso o produto crie um status próprio de não-comparecimento no futuro).
+ * "Poucas faltas" = até 20% dos agendamentos cancelados; acima disso é
+ * "muitas faltas" — limite não veio especificado, escolhido por ser um
+ * corte razoável sem tornar a régua sensível demais a 1 cancelamento isolado.
+ * @param {Array} ags - agendamentos do cliente
+ * @returns {number} pontos (0, 10 ou 20)
+ */
+function calcularPresenca(ags){
+  if(!ags.length) return 20; // sem histórico — não há evidência de falta, trata como "nunca faltou"
+  const faltas = ags.filter(a=>a.status==='cancelado').length;
+  if(faltas===0) return 20;
+  const proporcaoFaltas = faltas/ags.length;
+  if(proporcaoFaltas<=0.20) return 10;
+  return 0;
+}
+
+/**
+ * Pontuação de FIDELIDADE: tempo como cliente, da primeira visita até hoje.
+ * @param {Array} ags - agendamentos do cliente
+ * @returns {number} pontos (5, 15 ou 25)
+ */
+function calcularFidelidade(ags){
+  const datas = ags.map(a=>a.data).filter(Boolean).sort();
+  const primeiraData = datas[0];
+  if(!primeiraData) return 5;
+  const dias = Math.floor((new Date(TODAY+'T00:00:00') - new Date(primeiraData+'T00:00:00')) / 86400000);
+  const meses = dias/30;
+  if(meses>=12) return 25;
+  if(meses>=6) return 15;
+  return 5;
+}
+
+/**
+ * Soma as 4 partes do TAPPH Score. Nunca é salvo — é sempre recalculado a
+ * partir de "ags" no momento em que o CRM é renderizado (ver renderCRM).
+ * @param {Array} ags - agendamentos do cliente
+ * @param {number|null} diasSemVoltar - dias desde a última visita (ou null)
+ * @param {number} ticketMedioSalao - ticket médio do salão inteiro, calculado uma vez por render
+ * @returns {number} score final, entre 0 e 100
+ */
+function calcularScoreCliente(ags, diasSemVoltar, ticketMedioSalao){
+  const pontosFrequencia  = calcularFrequencia(diasSemVoltar);
+  const pontosTicket      = pontuarTicketMedio(calcularTicketMedio(ags), ticketMedioSalao);
+  const pontosPresenca    = calcularPresenca(ags);
+  const pontosFidelidade  = calcularFidelidade(ags);
+  const total = pontosFrequencia + pontosTicket + pontosPresenca + pontosFidelidade;
+  return Math.max(0, Math.min(100, total)); // blindagem defensiva — a soma das faixas já não passa de 100
+}
+
+/**
+ * Traduz um score (0-100) na classificação visual do TAPPH Score.
+ * @param {number} score
+ * @returns {{label:string, emoji:string, badge:string}}
+ */
+function classificarScore(score){
+  if(score>=90) return { label:'Cliente VIP',      emoji:'🟢', badge:'badge-done',        cor:'var(--success)' };
+  if(score>=70) return { label:'Cliente Fiel',     emoji:'🟢', badge:'badge-done',        cor:'var(--success)' };
+  if(score>=40) return { label:'Cliente Regular',  emoji:'🟡', badge:'badge-pending',     cor:'var(--warn)' };
+  if(score>=20) return { label:'Em Risco',         emoji:'🟠', badge:'badge-score-risco', cor:'var(--score-risco)' };
+  return               { label:'Recuperação',      emoji:'🔴', badge:'badge-cancel',      cor:'var(--danger)' };
+}
+/* ========================== fim do TAPPH Score ============================ */
+
+/* ============================================================================
+   TAPPH SCORE — Score do Profissional (FASE 3 — Evolução Pré-MVP)
+   ----------------------------------------------------------------------------
+   Mesma filosofia do TAPPH Score do Cliente (acima): 0-100, soma de partes
+   calculadas por funções isoladas, SEMPRE recalculado em tempo real a partir
+   de getAgendamentos()/getColabs() — nunca gravado em localStorage.
+
+   IMPORTANTE — decisões desta fase (alinhadas com os ajustes aprovados):
+
+   1) SEM AVALIAÇÕES: a entidade de Avaliação ainda não existe. A estrutura
+      já reserva o fator (calcularAvaliacaoProfissional), mas com peso 0 —
+      não influencia o score agora. Quando Avaliação existir, redistribuir
+      pesos em PESOS_SCORE_PROFISSIONAL é a ÚNICA mudança necessária.
+
+   2) SEM CANCELAMENTO/PRESENÇA: o sistema não sabe QUEM iniciou um
+      cancelamento (cliente, profissional ou salão) — atribuir isso ao
+      profissional seria inventar causalidade. Por isso este fator FICA DE
+      FORA do score nesta fase. Documentado aqui como melhoria futura: se o
+      produto criar um campo explícito de responsabilidade pelo cancelamento
+      (ex.: canceladoPor: 'cliente'|'profissional'|'salao'), aí sim um
+      indicador de presença do profissional pode ser reintroduzido.
+
+   3) COMPETÊNCIAS COM PESO CONSERVADOR: a quantidade de serviços habilitados
+      é mostrada como indicador de ABRANGÊNCIA, não como prova de qualidade.
+      Por isso seu peso é baixo e com retorno decrescente (mais serviços não
+      multiplicam pontos linearmente) — evita que "cadastrar muitos serviços"
+      infle o score de forma desproporcional.
+
+   4) SEM RANKING: não há 1º/2º/3º lugar em nenhum ponto desta implementação.
+      O score de um profissional nunca é comparado ao de outro na tela.
+
+   Composição atual (soma até 100):
+     Volume de atendimentos concluídos — até 70 pontos (fator objetivo principal)
+     Abrangência de competências        — até 30 pontos (peso conservador)
+     Avaliação                          — 0 pontos nesta fase (preparado, inativo)
+   ============================================================================ */
+
+const PESOS_SCORE_PROFISSIONAL = {
+  volumeAtendimentos: 70,
+  abrangenciaCompetencias: 30,
+  avaliacao: 0, // preparado para o futuro — redistribuir aqui quando Avaliação existir
+};
+
+// Abaixo deste número de atendimentos concluídos, o score não é apresentado
+// como confiável — ver classificarScoreProfissional().
+const MIN_ATENDIMENTOS_SCORE_CONFIAVEL = 3;
+
+// Abaixo deste número de avaliações PUBLICADAS, o fator de avaliação não
+// deve ser considerado estatisticamente representativo — usado apenas
+// quando o peso de avaliação for futuramente ativado (hoje é sempre 0,
+// então esta constante ainda não influencia o cálculo do score). Também
+// reaproveitada pela UI de Avaliações para o aviso "Poucas avaliações".
+const MIN_AVALIACOES_SCORE_CONFIAVEL = 3;
+
+/**
+ * Pontuação de VOLUME: quantidade de atendimentos concluídos do profissional.
+ * Fator 100% objetivo e diretamente atribuível a ele. Faixas escalonadas
+ * dentro do peso configurado em PESOS_SCORE_PROFISSIONAL.volumeAtendimentos.
+ * @param {Array} ags - agendamentos do profissional (mesmo formato de getAgendamentos())
+ * @returns {number} pontos, entre 0 e o peso configurado
+ */
+function calcularVolumeAtendimentos(ags){
+  const peso = PESOS_SCORE_PROFISSIONAL.volumeAtendimentos;
+  const concluidos = ags.filter(a=>a.status==='concluido').length;
+  if(concluidos<=0) return 0;
+  if(concluidos<10)  return Math.round(peso*0.40);
+  if(concluidos<30)  return Math.round(peso*0.70);
+  if(concluidos<60)  return Math.round(peso*0.90);
+  return peso; // 60+ atendimentos concluídos = pontuação máxima do fator
+}
+
+/**
+ * Pontuação de ABRANGÊNCIA DE COMPETÊNCIAS: quantos serviços distintos o
+ * profissional está habilitado a realizar (c.servicos.length). Deliberadamente
+ * conservadora — mostra amplitude, não qualidade. Retorno decrescente: sair
+ * de 0 para 1-2 serviços já garante a maior parte dos pontos do fator; ter
+ * muitos serviços a mais não continua somando de forma linear.
+ * @param {number} qtdServicos
+ * @returns {number} pontos, entre 0 e o peso configurado
+ */
+function calcularAbrangenciaCompetencias(qtdServicos){
+  const peso = PESOS_SCORE_PROFISSIONAL.abrangenciaCompetencias;
+  if(qtdServicos<=0) return 0;
+  if(qtdServicos===1) return Math.round(peso*0.50);
+  if(qtdServicos<=3)  return Math.round(peso*0.75);
+  return peso; // 4+ serviços = pontuação máxima do fator (sem crescer mais depois disso)
+}
+
+/**
+ * Fator de AVALIAÇÃO — a entidade Avaliação já existe (Fase 4), mas o peso
+ * dela em PESOS_SCORE_PROFISSIONAL continua em 0 DELIBERADAMENTE: a decisão
+ * de produto foi aguardar dados reais do piloto antes de ativar este fator.
+ *
+ * Esta função já RECEBE as avaliações reais e publicadas daquele profissional
+ * (ver calcularScoreProfissional logo abaixo) — a "plumbing" está pronta —
+ * mas ainda ignora o conteúdo e retorna 0 sempre. Ativar no futuro é
+ * literalmente só: (1) implementar o cálculo aqui dentro, usando
+ * MIN_AVALIACOES_SCORE_CONFIAVEL como guarda contra poucos dados, igual ao
+ * padrão já usado por classificarScoreProfissional(); (2) redistribuir os
+ * pesos em PESOS_SCORE_PROFISSIONAL. Nenhuma outra função precisa mudar.
+ * @param {Array} avaliacoes - avaliações com status:'publicada' do profissional
+ * @returns {number} sempre 0 nesta fase (peso configurado também é 0)
+ */
+function calcularAvaliacaoProfissional(avaliacoes){
+  return 0;
+}
+
+/**
+ * Soma os fatores ativos do TAPPH Score do Profissional. Nunca é salvo —
+ * recalculado a cada render, igual ao score do cliente.
+ * @param {Array} ags - agendamentos do profissional
+ * @param {number} qtdServicos - quantidade de serviços habilitados
+ * @param {Array} [avaliacoesPublicadas] - avaliações publicadas do profissional (Fase 4) — repassado a calcularAvaliacaoProfissional(), sem efeito no total enquanto o peso for 0
+ * @returns {number} score final, entre 0 e 100
+ */
+function calcularScoreProfissional(ags, qtdServicos, avaliacoesPublicadas){
+  const pontosVolume = calcularVolumeAtendimentos(ags);
+  const pontosAbrangencia = calcularAbrangenciaCompetencias(qtdServicos);
+  const pontosAvaliacao = calcularAvaliacaoProfissional(avaliacoesPublicadas || []);
+  const total = pontosVolume + pontosAbrangencia + pontosAvaliacao;
+  return Math.max(0, Math.min(100, total));
+}
+
+/**
+ * Traduz o score do profissional em rótulo. NÃO é ranking — cada profissional
+ * é avaliado isoladamente, nunca comparado a outro na tela. Com poucos
+ * atendimentos concluídos, o número não é exibido como confiável.
+ * @param {number} score
+ * @param {number} qtdAtendimentosConcluidos
+ * @returns {{label:string, emoji:string, badge:string, cor:string, emFormacao:boolean}}
+ */
+function classificarScoreProfissional(score, qtdAtendimentosConcluidos){
+  if(qtdAtendimentosConcluidos < MIN_ATENDIMENTOS_SCORE_CONFIAVEL){
+    return { label:'Score em formação', emoji:'⏳', badge:'badge-pending', cor:'var(--muted)', emFormacao:true };
+  }
+  if(score>=80) return { label:'Ótima performance', emoji:'🟢', badge:'badge-done',    cor:'var(--success)', emFormacao:false };
+  if(score>=60) return { label:'Boa performance',    emoji:'🟢', badge:'badge-done',    cor:'var(--success)', emFormacao:false };
+  if(score>=40) return { label:'Performance regular',emoji:'🟡', badge:'badge-pending', cor:'var(--warn)',    emFormacao:false };
+  return               { label:'Atenção necessária', emoji:'🟠', badge:'badge-score-risco', cor:'var(--score-risco)', emFormacao:false };
+}
+/* ==================== fim do TAPPH Score do Profissional =================== */
+
+
 function filtrarPorStatusCRM(status){
   document.getElementById('crm-status').value = status;
   renderCRM();
@@ -1898,6 +3058,22 @@ function renderCRM(){
     const diasSemVoltar= ultimaData ? Math.floor((hojeMs-new Date(ultimaData+'T00:00:00').getTime())/86400000) : null;
     const status       = statusClienteCRM(diasSemVoltar, c.bloqueado);
     return { ...c, totalGasto, ultimaData, diasSemVoltar, status };
+  });
+
+  // ── TAPPH Score ───────────────────────────────────────────────────────
+  // Ticket médio do SALÃO: mesma metodologia já usada no KPI "Ticket Médio"
+  // do Dashboard (receita concluída ÷ atendimentos concluídos), só que sem
+  // recorte de mês — o score olha o relacionamento inteiro, não só o mês
+  // atual. Calculado uma vez aqui e reaproveitado pra todos os clientes.
+  const totalConcluidosSalao   = clientes.reduce((s,c)=>s+c.ags.filter(a=>a.status==='concluido').length, 0);
+  const receitaConcluidaSalao  = clientes.reduce((s,c)=>s+c.totalGasto, 0);
+  const ticketMedioSalao       = totalConcluidosSalao ? receitaConcluidaSalao/totalConcluidosSalao : 0;
+  _crmTicketMedioSalao = ticketMedioSalao;
+
+  // Score NUNCA é salvo — sempre recalculado aqui, a cada render do CRM.
+  clientes = clientes.map(c=>{
+    const score = calcularScoreCliente(c.ags, c.diasSemVoltar, ticketMedioSalao);
+    return { ...c, score, scoreInfo: classificarScore(score) };
   });
 
   // ── Métricas (calculadas sobre a base toda, não sobre o filtro) ──────────
@@ -1933,6 +3109,7 @@ function renderCRM(){
     sumido:   (a,b)=>(a.ultimaData||'').localeCompare(b.ultimaData||''), // sem visita (null) primeiro, depois do mais antigo pro mais recente
     gasto:    (a,b)=>b.totalGasto-a.totalGasto,
     visitas:  (a,b)=>b.ags.length-a.ags.length,
+    score:    (a,b)=>b.score-a.score,
   };
   clientes.sort(sorters[ordenar]||sorters.nome);
   _crmClientesFiltrados = clientes; // usado por exportarClientesCRM()
@@ -1946,23 +3123,38 @@ function renderCRM(){
       const wppLimpo = (c.wpp||'').replace(/\D/g,'');
       const linkWpp = wppLimpo ? `https://wa.me/55${wppLimpo}` : null;
       const st = STATUS_CRM_INFO[c.status];
+
+      // Anel do avatar: circunferência de um círculo r=20 ≈ 125.6, "preenchida"
+      // proporcionalmente ao score (0-100). Cor reaproveita a mesma da faixa
+      // de classificação (classificarScore) — sem paleta nova pro anel.
+      const CIRC = 125.6;
+      const offsetAnel = CIRC * (1 - c.score/100);
+
+      const gastoTxt = c.totalGasto===0&&c.ags.length>0
+        ? `<span class="client-stat-warn" title="Tem visita registrada mas nenhum atendimento concluído/pago ainda"><span class="ico-warn">⚠️</span>${fmtBRL(c.totalGasto)}</span>`
+        : fmtBRL(c.totalGasto);
+      const visitaTxt = c.diasSemVoltar!==null ? `há ${c.diasSemVoltar}d` : 'nunca voltou';
+
       return `<div class="client-card${c.bloqueado?' client-blocked':''}" onclick="abrirDrawerCRM('${escapeHTML(c.nome.replace(/'/g,"\\'"))}')">
-        <div class="client-avatar${c.status!=='ativo'?' st-'+c.status:''}">${initials}</div>
+        <div class="client-avatar-wrap">
+          <svg class="score-ring" viewBox="0 0 46 46">
+            <circle class="score-ring-bg" cx="23" cy="23" r="20"></circle>
+            <circle class="score-ring-fg" cx="23" cy="23" r="20" style="stroke:${c.scoreInfo.cor};stroke-dasharray:${CIRC};stroke-dashoffset:${offsetAnel}"></circle>
+          </svg>
+          <div class="client-avatar${c.status!=='ativo'?' st-'+c.status:''}">${initials}</div>
+        </div>
         <div class="client-info">
-          <div class="client-name">${escapeHTML(c.nome)}</div>
-          <div class="client-meta">${escapeHTML(c.wpp||'—')} ${c.email?'· '+escapeHTML(c.email):''}</div>
-          <div class="client-stats">
-            <div class="client-stat"><strong>${c.ags.length}</strong> visitas</div>
-            <div class="client-stat${c.totalGasto===0&&c.ags.length>0?' client-stat-warn':''}" ${c.totalGasto===0&&c.ags.length>0?'title="Tem visita registrada mas nenhum atendimento concluído/pago ainda"':''}>${c.totalGasto===0&&c.ags.length>0?'<span class="ico-warn">⚠️</span>':''}<strong>${fmtBRL(c.totalGasto)}</strong> gasto total</div>
-            <div class="client-stat">Último: <strong>${c.ultimaData?fmtData(c.ultimaData):'—'}</strong></div>
-            ${c.diasSemVoltar!==null?`<div class="client-stat"><strong>${c.diasSemVoltar}</strong> dias atrás</div>`:''}
+          <div class="client-name-row">
+            <span class="client-name">${escapeHTML(c.nome)}</span>
+            <span class="badge score-pill ${c.scoreInfo.badge}" title="TAPPH Score: relacionamento com o cliente">${c.score} · ${c.scoreInfo.label.replace('Cliente ','')}</span>
+            ${c.status!=='ativo'?`<span class="badge score-pill ${st.badge}">${st.label}</span>`:''}
           </div>
+          <div class="client-meta">${c.ags.length} visita${c.ags.length===1?'':'s'} · ${gastoTxt} · ${visitaTxt}</div>
         </div>
         <div class="client-card-actions" onclick="event.stopPropagation()">
-          <span class="badge ${st.badge}">${st.label}</span>
-          ${linkWpp ? `<a href="${linkWpp}" target="_blank" rel="noopener" class="link-whatsapp">💬 WhatsApp</a>` : ''}
-          <span style="font-size:.75rem;color:var(--muted);white-space:nowrap;cursor:pointer" onclick="abrirDrawerCRM('${escapeHTML(c.nome.replace(/'/g,"\\'"))}')">Ver →</span>
+          ${linkWpp ? `<a href="${linkWpp}" target="_blank" rel="noopener" class="link-whatsapp" title="Conversar no WhatsApp">💬</a>` : ''}
         </div>
+        <span class="client-card-arrow">→</span>
       </div>`;
     }).join('')
     :'<p style="color:var(--muted);padding:20px 0">Nenhum cliente encontrado com esses filtros.</p>';
@@ -1992,6 +3184,28 @@ function abrirDrawerCRM(nome){
   document.getElementById('drw-nome').textContent=c.nome;
   document.getElementById('drw-meta').textContent=(c.wpp||'—')+' '+(c.email?'· '+c.email:'');
 
+  // ── TAPPH Score (recalculado aqui, nunca salvo) ──────────────────────
+  const scoreCliente = calcularScoreCliente(c.ags, diasDesdeUltimo, _crmTicketMedioSalao);
+  const scoreInfo = classificarScore(scoreCliente);
+  const ticketMedioCliente = calcularTicketMedio(c.ags);
+  const primeiraDataCliente = c.ags.map(a=>a.data).filter(Boolean).sort()[0];
+  const tempoComoClienteTxt = primeiraDataCliente
+    ? (()=>{
+        const dias = Math.floor((new Date(TODAY+'T00:00:00') - new Date(primeiraDataCliente+'T00:00:00')) / 86400000);
+        const meses = Math.floor(dias/30);
+        if(meses>=12) return `${Math.floor(meses/12)} ano${Math.floor(meses/12)===1?'':'s'}`;
+        if(meses>=1) return `${meses} ${meses===1?'mês':'meses'}`;
+        return `${dias} dia${dias===1?'':'s'}`;
+      })()
+    : '—';
+
+  document.getElementById('drw-score-card').innerHTML = `
+    <div class="score-circle" style="background:${scoreInfo.cor}">${scoreCliente}</div>
+    <div class="info">
+      <div class="titulo">TAPPH Score</div>
+      <div class="classificacao">${scoreInfo.label}</div>
+    </div>`;
+
   // Profissional preferido: quem mais atendeu esse cliente até agora.
   // Importa porque, se esse colaborador sair do salão, esse cliente é
   // candidato a risco de sair junto — vale saber de antemão.
@@ -2006,11 +3220,16 @@ function abrirDrawerCRM(nome){
     preferidoTxt = colabPreferido ? `${colabPreferido.nome} (${qtd}x)` : '—';
   }
 
+  // Um único grid de estatísticas — antes havia dois grids com campos
+  // sobrepostos ("Última visita" vs. "Último atendimento", "Qtd. de
+  // visitas" vs. "Total de visitas"); aqui cada linha mostra uma informação
+  // só, sem repetir o que já apareceu no card do Score.
   document.getElementById('drw-stats').innerHTML=[
-    {lbl:'Total de visitas', val:c.ags.length},
-    {lbl:'Gasto total', val:fmtBRL(total)},
-    {lbl:'Último atendimento', val:sortedAgs[0]?fmtData(sortedAgs[0].data):'—'},
-    {lbl:'Dias desde último', val:diasDesdeUltimo!==null?diasDesdeUltimo+'d':'—'},
+    {lbl:'Última visita', val: sortedAgs[0] ? `${fmtData(sortedAgs[0].data)}${diasDesdeUltimo!==null?' · '+diasDesdeUltimo+'d atrás':''}` : '—'},
+    {lbl:'Ticket médio', val: fmtBRL(ticketMedioCliente)},
+    {lbl:'Total de visitas', val: c.ags.length},
+    {lbl:'Gasto total', val: fmtBRL(total)},
+    {lbl:'Cliente há', val: tempoComoClienteTxt},
   ].map(s=>`<div class="drawer-stat"><div class="lbl">${s.lbl}</div><div class="val">${s.val}</div></div>`).join('')
    + `<div class="drawer-stat" style="grid-column:1/-1"><div class="lbl">⭐ Profissional preferido</div><div class="val">${escapeHTML(preferidoTxt)}</div></div>`;
 
@@ -2092,7 +3311,7 @@ function toggleBloquearCliente(){
 function excluirClienteCRM(){
   if(!_drawerClienteAtivo) return;
   if(!confirm(`Excluir todos os dados de "${_drawerClienteAtivo}"? Os agendamentos relacionados serão removidos.`)) return;
-  const snap = snapshotChaves(['agendamentos','agendamentos_admin','crm_edicoes','crm_bloqueados']);
+  const snap = snapshotChaves(['agendamentos','agendamentos_admin','crm_edicoes','crm_bloqueados'].map(e=>Tenant.chaveEmpresaAtiva(e)));
   // Remove todos os agendamentos deste cliente
   const todos=getAgendamentos().filter(a=>a.clienteNome===_drawerClienteAtivo);
   todos.forEach(a=>deletarAgendamento(a.id));
@@ -2280,6 +3499,7 @@ function renderFinanceiro(){
 // o que o admin está vendo e evitar confusão ("por que exportou gente que
 // eu tinha filtrado?").
 let _crmClientesFiltrados = [];
+let _crmTicketMedioSalao = 0; // reaproveitado por abrirDrawerCRM() pra não recalcular sobre a base toda de novo
 function exportarClientesCRM(){
   if(typeof XLSX === 'undefined'){
     toast('⚠️ Aguarde o carregamento da biblioteca e tente novamente.');
@@ -2436,9 +3656,9 @@ let viewAg   = 'kanban';  // 'lista' | 'kanban' — usado só na tela Agendament
 
 const KANBAN_COLS = [
   { status:'pendente',   label:'Pendente',   cor:'var(--warn)' },
-  { status:'confirmado', label:'Confirmado', cor:'var(--info)' },
-  { status:'concluido',  label:'Concluído',  cor:'var(--success)' },
-  { status:'remarcado',  label:'Remarcado',  cor:'var(--purple)' },
+  { status:'confirmado', label:'Confirmado', cor:'var(--success)' },
+  { status:'concluido',  label:'Concluído',  cor:'var(--muted)' },
+  { status:'remarcado',  label:'Remarcado',  cor:'var(--info)' },
   { status:'cancelado',  label:'Cancelado',  cor:'var(--danger)' },
 ];
 
@@ -2481,7 +3701,7 @@ function kanbanColHTML(col, grupos){
           <span class="kc-hora">📅 ${fmtData(g.data)} ${g.hora}</span>
           <span class="kc-valor">${fmtBRL(g.valorTotal)}</span>
         </div>
-        <select class="kc-status-select" onclick="event.stopPropagation()" onchange="event.stopPropagation();mudarStatusGrupo([${g.ids.join(',')}],this.value)" title="Mudar status (funciona também sem arrastar — útil no celular)">
+        <select class="kc-status-select" data-status="${g.status}" onclick="event.stopPropagation()" onchange="event.stopPropagation();mudarStatusGrupo([${g.ids.join(',')}],this.value)" title="Mudar status (funciona também sem arrastar — útil no celular)">
           ${KANBAN_COLS.map(k=>`<option value="${k.status}" ${k.status===g.status?'selected':''}>${k.label}</option>`).join('')}
         </select>
       </div>`;
@@ -2587,6 +3807,210 @@ function toggleSidebar(){
   }catch(e){}
 })();
 
+// ── CENTRAL DE ATENÇÃO OPERACIONAL (Sino) ───────────────────────────────────
+/* ============================================================================
+   Sino de Atenção Operacional — MVP
+   ----------------------------------------------------------------------------
+   PRINCÍPIO: Alerta ≠ Notificação. Todo alerta aqui é uma CONDIÇÃO ATUAL do
+   negócio, sempre CALCULADA EM TEMPO REAL a partir das mesmas fontes de dado
+   já usadas pelo resto do admin (getColabs, getAgendamentos,
+   AvaliacaoRepository, Tenant.listarUsuarios, montarMatrizCompetencias,
+   calcularClientesEmRisco). NENHUM estado é persistido: sem "lido", sem
+   "dispensado", sem entidade nova, sem chave nova de localStorage. Se a
+   condição deixar de existir, o alerta simplesmente não aparece mais na
+   próxima vez que a lista for recalculada — não há "reaparecer" nem
+   "marcar como resolvido" a gerenciar.
+
+   ESCOPO — respeitado por construção, não por checagem extra:
+   - Unidade: todas as fontes reutilizadas aqui já filtram pela unidade em
+     visualização (getUnidadeVisualizacaoId(), usada internamente por
+     getColabs/getAgendamentos/montarMatrizCompetencias). O Proprietário
+     vendo "Todas as unidades" (visão padrão) já enxerga esse agregado em
+     TODO o resto do admin (Dashboard, CRM, Financeiro) — o sino segue
+     exatamente essa mesma semântica, por ser a mesma regra reaproveitada,
+     não uma nova agregação multiunidade inventada aqui.
+   - Papel: Gerente já é restrito à própria unidade nessas mesmas funções
+     (inclusive Tenant.listarUsuarios, corrigido na sprint P1-2). Profissional
+     nunca chega a carregar admin.html (redireciona para colab.html na
+     proteção de rota no topo deste arquivo) — não é necessário nenhum
+     código adicional para "esconder" o sino dele.
+
+   AGRUPAMENTO: cada função abaixo retorna no máximo 1 "grupo" (uma situação),
+   nunca uma lista de itens individuais — consistente com a decisão de que
+   o contador do sino representa QUANTIDADE DE SITUAÇÕES, não de registros.
+   ============================================================================ */
+
+function alertaClientesEmRisco(){
+  const lista = calcularClientesEmRisco(getAgendamentos());
+  if(!lista.length) return null;
+  return {
+    id: 'clientes-risco', prioridade: 'alta', icone: '🔴',
+    titulo: `${lista.length} cliente${lista.length===1?'':'s'} em risco`,
+    descricao: `Sem retorno há ${DIAS_RISCO_CLIENTE}+ dias.`,
+    cta: 'Ver clientes', acao: 'abrirClientesEmRisco()',
+  };
+}
+
+function alertaDependenciaOperacional(){
+  const matriz = montarMatrizCompetencias().filter(s=>s.dependencia==='alta');
+  if(!matriz.length) return null;
+  return {
+    id: 'dependencia-alta', prioridade: 'alta', icone: '🔴',
+    titulo: `${matriz.length} serviço${matriz.length===1?'':'s'} com dependência alta`,
+    descricao: '1 profissional concentrando demanda relevante.',
+    cta: 'Ver Matriz de Competências', acao: 'abrirDependenciaOperacional()',
+  };
+}
+
+// Confirmado no código: getAgendamentos() não expõe nenhum timestamp de
+// criação confiável (traduzirAgendamentoCliente/normalizarAgendamentoAdmin
+// não repassam "criadoEm" no objeto unificado) — por isso este alerta usa
+// SOMENTE a condição atual de pendência, sem limite de horas inventado.
+function alertaAgendamentosPendentes(){
+  const pendentes = getAgendamentos().filter(a=>a.status==='pendente');
+  if(!pendentes.length) return null;
+  return {
+    id: 'agendamentos-pendentes', prioridade: 'alta', icone: '🔴',
+    titulo: `${pendentes.length} agendamento${pendentes.length===1?'':'s'} pendente${pendentes.length===1?'':'s'}`,
+    descricao: 'Aguardando confirmação.',
+    cta: 'Ver agendamentos', acao: 'abrirAgendamentosPendentes()',
+  };
+}
+
+function alertaColaboradoresSemServico(){
+  const semServico = getColabs().filter(c=>(c.servicos||[]).length===0);
+  if(!semServico.length) return null;
+  return {
+    id: 'colab-sem-servico', prioridade: 'media', icone: '🟠',
+    titulo: `${semServico.length} colaborador${semServico.length===1?'':'es'} sem serviços`,
+    descricao: 'Não aparecem no agendamento online enquanto isso.',
+    cta: 'Ver colaboradores', acao: 'abrirColaboradoresSemServico()',
+  };
+}
+
+function alertaAvaliacoesPendentes(){
+  const pendentes = AvaliacaoRepository.listar({ status: 'pendente' });
+  if(!pendentes.length) return null;
+  return {
+    id: 'avaliacoes-pendentes', prioridade: 'media', icone: '🟠',
+    titulo: `${pendentes.length} avaliação${pendentes.length===1?'':'ões'} pendente${pendentes.length===1?'':'s'} de moderação`,
+    descricao: 'Aguardando publicar ou ocultar.',
+    cta: 'Ver avaliações', acao: 'abrirAvaliacoesPendentes()',
+  };
+}
+
+function alertaUsuariosPendentes(){
+  const pendentes = Tenant.listarUsuarios(SESSAO_ATIVA.empresaId, usuarioExecutorAtual()).filter(u=>u.ativo && u.precisaDefinirSenha);
+  if(!pendentes.length) return null;
+  return {
+    id: 'usuarios-pendentes', prioridade: 'media', icone: '🟠',
+    titulo: `${pendentes.length} usuário${pendentes.length===1?'':'s'} aguardando 1º acesso`,
+    descricao: 'Ainda não definiram uma senha.',
+    cta: 'Ver usuários', acao: 'abrirUsuariosPendentes()',
+  };
+}
+
+// Ordem: prioridade Alta antes de Média; dentro da mesma prioridade,
+// mantém a ordem de definição do MVP (ver prompt de implementação).
+function montarAlertasOperacionais(){
+  return [
+    alertaClientesEmRisco(),
+    alertaDependenciaOperacional(),
+    alertaAgendamentosPendentes(),
+    alertaColaboradoresSemServico(),
+    alertaAvaliacoesPendentes(),
+    alertaUsuariosPendentes(),
+  ].filter(Boolean);
+}
+
+function renderAlertas(){
+  const grupos = montarAlertasOperacionais();
+  const badge = document.getElementById('bellBadge');
+  const body = document.getElementById('alertasMenuBody');
+
+  if(grupos.length){
+    badge.textContent = grupos.length;
+    badge.style.display = '';
+  } else {
+    badge.style.display = 'none';
+  }
+
+  body.innerHTML = grupos.length
+    ? grupos.map(g => `
+        <button type="button" class="alerta-item" onclick="fecharAlertasMenu();${g.acao}">
+          <span class="ic">${g.icone}</span>
+          <span class="txt">
+            <span class="titulo">${escapeHTML(g.titulo)}</span>
+            <span class="desc">${escapeHTML(g.descricao)}</span>
+            <span class="cta">${escapeHTML(g.cta)} →</span>
+          </span>
+        </button>`).join('')
+    : `<div class="alertas-vazio"><span class="ic">✓</span>Tudo certo<br>Nenhum alerta requer sua atenção.</div>`;
+}
+
+// Mantém o contador do sino atualizado sempre que o usuário troca de tela —
+// ponto de atualização simples e já existente (show()), sem precisar
+// interceptar toda mutação de dado espalhada pelo app (ver seção
+// "PERFORMANCE" do prompt: prioriza simplicidade, sem cache persistente).
+function atualizarBadgeAlertas(){
+  const badge = document.getElementById('bellBadge');
+  if(!badge) return;
+  const qtd = montarAlertasOperacionais().length;
+  if(qtd){ badge.textContent = qtd; badge.style.display = ''; }
+  else { badge.style.display = 'none'; }
+}
+
+function toggleAlertasMenu(){
+  const menu = document.getElementById('alertasMenu');
+  const abrindo = !menu.classList.contains('open');
+  if(abrindo) renderAlertas(); // recalcula na hora de abrir — sempre reflete o estado atual
+  menu.classList.toggle('open', abrindo);
+}
+function fecharAlertasMenu(){
+  document.getElementById('alertasMenu').classList.remove('open');
+}
+document.addEventListener('click', function(e){
+  const btn  = document.getElementById('btnAlertas');
+  const menu = document.getElementById('alertasMenu');
+  if(menu && menu.classList.contains('open') && !btn.contains(e.target) && !menu.contains(e.target)){
+    menu.classList.remove('open');
+  }
+});
+
+// ── CTAs — cada uma reaproveita navegação/filtros já existentes no admin ──
+function abrirClientesEmRisco(){
+  // Não existe hoje um filtro de CRM equivalente a "em risco" (o filtro de
+  // status do CRM é ativo/inativo/bloqueado, uma classificação diferente —
+  // ver statusClienteCRM). Abrir a tela é a ação suportada; não foi criado
+  // um filtro novo só para o sino.
+  show('crm');
+}
+function abrirDependenciaOperacional(){
+  show('colaboradores');
+  setTimeout(()=>{
+    document.getElementById('matriz-competencias-wrap')?.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 50);
+}
+function abrirColaboradoresSemServico(){
+  show('colaboradores');
+}
+function abrirAvaliacoesPendentes(){
+  show('colaboradores');
+  setTimeout(()=>{
+    document.getElementById('avaliacoes-lista-wrap')?.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 50);
+}
+function abrirUsuariosPendentes(){
+  show('usuarios');
+}
+function abrirAgendamentosPendentes(){
+  show('agendamentos');
+  setTimeout(()=>{
+    document.getElementById('f-status').value = 'pendente';
+    renderAgendamentos();
+  }, 0);
+}
+
 // ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────
 function toggleSettingsMenu(){
   document.getElementById('settingsMenu').classList.toggle('open');
@@ -2617,8 +4041,49 @@ function atualizarMenuTema(){
 }
 atualizarMenuTema();
 
+// ── SINCRONIZAÇÃO ENTRE ABAS ─────────────────────────────────────────────────
+// Sem polling: reage ao evento nativo 'storage' (disparado nas OUTRAS abas quando
+// o localStorage muda) e, se a atualização foi adiada, ao voltar o foco/visibilidade.
+// Não redesenha enquanto há modal/drawer aberto ou texto sendo digitado num textarea.
+const SYNC_ENTIDADES = ['colaboradores','usuarios','unidades','agendamentos','agendamentos_admin','avaliacoes','crm_bloqueados','crm_edicoes'];
+const SYNC_RENDER = { dashboard:renderDashboard, agenda:renderAgenda, agendamentos:renderAgendamentos, colaboradores:renderColabs, crm:renderCRM, financeiro:renderFinanceiro, usuarios:renderUsuarios, unidades:renderUnidades };
+let _syncPendente = false, _syncTimer = null;
+
+function chaveDeSyncRelevante(k){
+  if(k === null) return true; // localStorage.clear()
+  const prefixo = `taph::${SESSAO_ATIVA.empresaId}::`;
+  return k.startsWith(prefixo) && SYNC_ENTIDADES.includes(k.slice(prefixo.length));
+}
+function editandoAgora(){
+  if(document.querySelector('.overlay.open, .drawer.open')) return true;
+  const a = document.activeElement;
+  return !!a && a.tagName === 'TEXTAREA';
+}
+function sincronizarTelaAtiva(){
+  if(document.hidden || editandoAgora()){ _syncPendente = true; return; }
+  _syncPendente = false;
+  const sec = document.querySelector('.section.active');
+  const id = sec ? sec.id.replace('sec-','') : null;
+  if(id && SYNC_RENDER[id]){
+    SYNC_RENDER[id]();
+    document.getElementById('page-title').textContent = tituloComUnidade(TITLES[id]);
+  }
+  initSeletorUnidade();
+  atualizarBadgeAlertas();
+}
+window.addEventListener('storage', function(e){
+  if(!chaveDeSyncRelevante(e.key)) return;
+  if(!Tenant.getSessaoValida()){ location.href='login.html'; return; } // usuário excluído em outra aba
+  clearTimeout(_syncTimer);
+  _syncTimer = setTimeout(sincronizarTelaAtiva, 150); // agrupa rajadas de gravações
+});
+document.addEventListener('visibilitychange', function(){ if(!document.hidden && _syncPendente) sincronizarTelaAtiva(); });
+window.addEventListener('focus', function(){ if(_syncPendente) sincronizarTelaAtiva(); });
+window.addEventListener('pageshow', function(){ if(_syncPendente) sincronizarTelaAtiva(); });
+
 // ── INIT ───────────────────────────────────────────────────────────────────
 renderDashboard();
+atualizarBadgeAlertas();
 </script>
 </body>
 </html>

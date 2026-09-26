@@ -50,6 +50,7 @@
     --bg:#1C1714; --surface:#26201C; --surface-soft:#3A2B27;
     --ink:#F2E9E5; --ink-soft:#B3A29B; --line:#40352E;
     --success-bg:#1C2E22;
+    --rose-dark:#D99A8E; --danger:#E08579; --success:#7FC49A;
   }
   [data-theme="dark"] .time-slot.unavailable{
     color:#7A6C63; background:#241D19; border-color:#3A2E27;
@@ -127,10 +128,23 @@
     color:#C9B8AE;
     border:1px solid rgba(255,255,255,.14);
     transition:.25s;
+    position:relative;
   }
-  .steps-mini .dot.active{ background:var(--rose); color:#fff; border-color:var(--rose); }
-  .steps-mini .dot.done{ background:#6B4A40; color:#F4E9E2; border-color:#6B4A40; }
-  .steps-mini .sep{ width:18px; height:1px; background:rgba(255,255,255,.18); }
+  .steps-mini .dot.active{
+    background:var(--rose); color:#fff; border-color:var(--rose);
+    box-shadow:0 0 0 4px rgba(201,130,118,.22);
+    transform:scale(1.08);
+  }
+  /* "done" precisa ser visualmente distinto de "active" mesmo em escala de
+     cinza: usa um tom neutro escuro + check no lugar do número, em vez de
+     apenas uma cor diferente. */
+  .steps-mini .dot.done{
+    background:#3A2B27; color:#7FC49A; border-color:#3A2B27;
+    font-size:0;
+  }
+  .steps-mini .dot.done::after{ content:'✓'; font-size:14px; font-weight:700; }
+  .steps-mini .sep{ width:18px; height:1px; background:rgba(255,255,255,.18); transition:background .25s; }
+  .steps-mini .dot.done + .sep{ background:rgba(127,196,154,.4); }
 
   /* ===================== LAYOUT ===================== */
   .wrap{
@@ -150,6 +164,10 @@
   }
   @media (max-width:1100px){
     .layout{ grid-template-columns:1fr; }
+    /* Sticky só faz sentido de lado, na coluna do resumo — empilhado no
+       celular, ele "gruda" esquisito no meio da rolagem em vez de ficar
+       fixo do lado, então desativa aqui. */
+    .summary{ position:static; }
   }
 
   .card{
@@ -160,6 +178,26 @@
   }
   .card + .card{ margin-top:20px; }
 
+  /* ===================== SELETOR DE UNIDADE (Etapa 5) ===================== */
+  .unidade-lista{ display:flex; flex-direction:column; }
+  .unidade-row{
+    display:flex; align-items:center; gap:14px; width:100%;
+    padding:16px 6px; border:none; background:none; text-align:left;
+    border-bottom:1px solid var(--line); cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .unidade-row:last-child{ border-bottom:none; }
+  .unidade-row:hover{ background:var(--bg); }
+  .unidade-row .faixa{ width:4px; align-self:stretch; border-radius:3px; background:var(--rose); flex-shrink:0; }
+  .unidade-row .ico{
+    width:38px; height:38px; border-radius:10px; background:var(--surface-soft); color:var(--rose-dark);
+    display:flex; align-items:center; justify-content:center; font-size:1.05rem; flex-shrink:0;
+  }
+  .unidade-row .info{ flex:1; min-width:0; }
+  .unidade-row .nome{ font-weight:600; font-size:.96rem; color:var(--ink); }
+  .unidade-row .meta{ font-size:.8rem; color:var(--ink-soft); margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+  .unidade-row .seta{ color:var(--ink-soft); font-size:1.1rem; flex-shrink:0; transition:transform .15s; }
+  .unidade-row:hover .seta{ transform:translateX(3px); color:var(--rose); }
+
   .card-head{
     display:flex; align-items:center; justify-content:between;
     gap:10px; margin-bottom:18px;
@@ -167,7 +205,16 @@
   .card-head .bullet{
     width:7px; height:7px; border-radius:50%;
     background:var(--rose); flex:0 0 auto;
+    transition:.2s;
   }
+  /* Marca visualmente uma seção como concluída — reforça a sensação de
+     progresso ao longo da página única (ver atualizarStepsMini()), sem
+     nenhuma mudança de fluxo ou navegação. */
+  .card-head .bullet.done{
+    width:16px; height:16px; background:var(--success);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .card-head .bullet.done::after{ content:'✓'; color:#fff; font-size:10px; font-weight:700; }
   .card-head h2{ font-size:19px; font-weight:600; margin:0; flex:1; }
   .card-head .count{
     font-size:12px; color:var(--rose-dark);
@@ -194,21 +241,27 @@
   .svc-card{
     border:1.5px solid var(--line);
     border-radius:var(--radius-md);
-    padding:13px 14px;
+    padding:12px 14px;
     background:var(--surface);
-    transition:.15s;
+    color:var(--ink);
+    transition:border-color .15s, box-shadow .15s, background .15s;
     display:flex;
     flex-direction:column;
     gap:4px;
     position:relative;
+    cursor:pointer;
+    text-align:left;
+    width:100%;
   }
   .svc-card:hover{ border-color:var(--rose); }
+  .svc-card:focus-visible{ outline:2px solid var(--rose); outline-offset:2px; }
   .svc-card.selected{
     border-color:var(--rose);
     background:var(--surface-soft);
+    box-shadow:0 0 0 1px var(--rose);
   }
   .svc-card .top{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
-  .svc-card .svc-name{ font-size:14.5px; font-weight:600; line-height:1.3; }
+  .svc-card .svc-name{ font-size:14px; font-weight:600; line-height:1.3; }
   .svc-card .svc-price{ font-size:13.5px; font-weight:700; color:var(--rose-dark); white-space:nowrap; }
   .svc-card .svc-meta{ font-size:12px; color:var(--ink-soft); }
   .svc-check{
@@ -239,10 +292,14 @@
     padding:16px;
     text-align:center;
     background:var(--surface);
-    transition:.15s;
+    color:var(--ink);
+    transition:border-color .15s, box-shadow .15s, background .15s;
+    cursor:pointer;
+    width:100%;
   }
   .pro-card:hover{ border-color:var(--rose); }
-  .pro-card.selected{ border-color:var(--rose); background:var(--surface-soft); }
+  .pro-card:focus-visible, .pro-any:focus-visible{ outline:2px solid var(--rose); outline-offset:2px; }
+  .pro-card.selected{ border-color:var(--rose); background:var(--surface-soft); box-shadow:0 0 0 1px var(--rose); }
   .pro-avatar{
     width:52px; height:52px; border-radius:50%;
     background:linear-gradient(135deg,var(--rose),var(--rose-dark));
@@ -252,18 +309,29 @@
   }
   .pro-name{ font-weight:600; font-size:14.5px; margin-bottom:3px; }
   .pro-specs{ font-size:11.5px; color:var(--ink-soft); line-height:1.4; }
+  /* "Qualquer profissional" tratado como uma opção equivalente às demais
+     (mesma borda sólida, mesmo peso), não mais uma opção "à parte"
+     pontilhada — só o ícone no lugar do avatar já comunica a diferença. */
   .pro-any{
-    border:1.5px dashed var(--line);
+    border:1.5px solid var(--line);
     border-radius:var(--radius-md);
     padding:16px;
     text-align:center;
     background:var(--surface);
-    transition:.15s;
+    color:var(--ink);
+    transition:border-color .15s, box-shadow .15s, background .15s;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer;
+    width:100%;
   }
   .pro-any:hover{ border-color:var(--rose); }
-  .pro-any.selected{ border-color:var(--rose); background:var(--surface-soft); border-style:solid; }
-  .pro-any .ic{ font-size:22px; margin-bottom:8px; }
+  .pro-any.selected{ border-color:var(--rose); background:var(--surface-soft); box-shadow:0 0 0 1px var(--rose); }
+  .pro-any .ic{
+    width:52px; height:52px; border-radius:50%;
+    background:var(--surface-soft); color:var(--rose-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; margin:0 auto 10px;
+  }
 
   /* ===================== DATA / HORÁRIO ===================== */
   .date-strip{
@@ -273,11 +341,12 @@
   .date-pill{
     flex:0 0 auto; width:64px;
     border:1.5px solid var(--line); border-radius:var(--radius-md);
-    padding:10px 0; text-align:center; background:var(--surface);
-    transition:.15s;
+    padding:10px 0; text-align:center; background:var(--surface); color:var(--ink);
+    transition:border-color .15s, box-shadow .15s, background .15s, color .15s;
   }
   .date-pill:hover{ border-color:var(--rose); }
-  .date-pill.selected{ background:var(--rose); border-color:var(--rose); color:#fff; }
+  .date-pill:focus-visible{ outline:2px solid var(--rose); outline-offset:2px; }
+  .date-pill.selected{ background:var(--rose); border-color:var(--rose); color:#fff; box-shadow:0 4px 12px rgba(201,130,118,.35); }
   .date-pill .dow{ font-size:11px; text-transform:uppercase; opacity:.75; font-weight:600; }
   .date-pill .day{ font-size:18px; font-weight:700; margin:2px 0; }
   .date-pill .mon{ font-size:10.5px; opacity:.75; text-transform:uppercase; }
@@ -291,10 +360,11 @@
   .time-slot{
     border:1.5px solid var(--line); border-radius:var(--radius-sm);
     padding:9px 0; text-align:center; font-size:13.5px; font-weight:600;
-    background:var(--surface); transition:.15s; color:var(--ink);
+    background:var(--surface); transition:border-color .15s, box-shadow .15s, background .15s, color .15s; color:var(--ink);
   }
   .time-slot:hover{ border-color:var(--rose); }
-  .time-slot.selected{ background:var(--rose); border-color:var(--rose); color:#fff; }
+  .time-slot:focus-visible{ outline:2px solid var(--rose); outline-offset:2px; }
+  .time-slot.selected{ background:var(--rose); border-color:var(--rose); color:#fff; box-shadow:0 4px 12px rgba(201,130,118,.35); }
   .time-slot.unavailable{
     color:#C9BFB6; background:#F7F2ED; border-color:#F0E7DD;
     cursor:not-allowed; text-decoration:line-through;
@@ -304,10 +374,12 @@
   .pay-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
   .pay-card{
     border:1.5px solid var(--line); border-radius:var(--radius-md);
-    padding:14px 10px; text-align:center; background:var(--surface); transition:.15s;
+    padding:14px 10px; text-align:center; background:var(--surface); color:var(--ink);
+    transition:border-color .15s, box-shadow .15s, background .15s;
   }
   .pay-card:hover{ border-color:var(--rose); }
-  .pay-card.selected{ border-color:var(--rose); background:var(--surface-soft); }
+  .pay-card:focus-visible{ outline:2px solid var(--rose); outline-offset:2px; }
+  .pay-card.selected{ border-color:var(--rose); background:var(--surface-soft); box-shadow:0 0 0 1px var(--rose); }
   .pay-card .ic{ font-size:22px; margin-bottom:6px; display:block; }
   .pay-card .label{ font-size:13px; font-weight:600; }
 
@@ -351,6 +423,10 @@
   .sum-line:last-of-type{ border-bottom:none; }
   .sum-line .lbl{ color:var(--ink-soft); }
   .sum-line .val{ font-weight:600; text-align:right; }
+  /* Quando o valor ainda não foi preenchido, o "—" fica mais discreto do
+     que um dado real preenchido — reforça a leitura de "falta escolher"
+     vs. "já escolhido". */
+  .sum-line .val.pendente{ color:var(--ink-soft); font-weight:500; }
   .sum-empty{ font-size:13px; color:var(--ink-soft); font-style:italic; }
 
   .sum-services{ margin:6px 0 14px; }
@@ -372,13 +448,18 @@
     width:100%; padding:14px 0; border-radius:999px;
     border:none; font-weight:700; font-size:14.5px;
     display:flex; align-items:center; justify-content:center; gap:8px;
-    transition:.18s;
+    transition:background .18s, box-shadow .18s, transform .18s;
   }
-  .btn-primary{ background:var(--rose); color:#fff; margin-top:18px; }
-  .btn-primary:hover:not(:disabled){ background:var(--rose-dark); }
-  .btn-primary:disabled{ background:#E7D9D0; color:#fff; cursor:not-allowed; }
+  .btn:focus-visible{ outline:2px solid var(--rose-dark); outline-offset:2px; }
+  .btn-primary{
+    background:var(--rose); color:#fff; margin-top:18px;
+    box-shadow:0 6px 16px rgba(201,130,118,.35);
+  }
+  .btn-primary:hover:not(:disabled){ background:var(--rose-dark); transform:translateY(-1px); box-shadow:0 8px 20px rgba(176,107,95,.4); }
+  .btn-primary:disabled{ background:#E7D9D0; color:#fff; cursor:not-allowed; box-shadow:none; }
   .btn-whats{
-    background:var(--surface); color:#3C8254; border:1.5px solid #BFE2CC; margin-top:10px;
+    background:transparent; color:#3C8254; border:1.5px solid #BFE2CC; margin-top:10px;
+    font-size:13.5px; padding:12px 0;
   }
   .btn-whats:hover:not(:disabled){ background:#F1FAF4; }
   .btn-whats:disabled{ opacity:.45; cursor:not-allowed; }
@@ -629,22 +710,105 @@
 /* -----------------------------------------------------------------------
    1. CONFIGURAÇÃO — ajuste aqui conforme o schema real do seu localStorage
    ----------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   FASE 2 — ETAPA 1/3 (multi-tenant): este portal continua INDEPENDENTE (não
+   carrega shared.js), mas resolve a MESMA chave namespaced por empresa que
+   shared.js usa ("taph::{empresaId}::colaboradores" / "...::agendamentos").
+
+   Resolução de empresa (nesta ordem):
+     1) "?empresa=slug" na URL — usado pelo link público de uma empresa
+        criada via onboarding (Etapa 3). Ex.: agendamento.html?empresa=studio-bella
+     2) taph_meta.empresaPadraoId — fallback para quando não há parâmetro,
+        preservando o link "pelado" (agendamento.html) já em uso no piloto.
+
+   Isso evita que um agendamento de uma empresa nova caia silenciosamente nos
+   dados de outra. Seleção de UNIDADE dentro da empresa (cenário 2 do link
+   público, /agendar/studio-bella-centro) ainda não existe — é Etapa 5.
+   --------------------------------------------------------------------------- */
+function resolverEmpresaAtivaId(){
+  try{
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('empresa');
+    if(slug){
+      const empresas = JSON.parse(localStorage.getItem('taph::empresas') || '[]');
+      const encontrada = empresas.find(e => e.slug === slug);
+      if(encontrada) return encontrada.id;
+      // slug presente na URL mas não encontrado: não cai silenciosamente no
+      // padrão — melhor avisar do que gravar agendamento na empresa errada.
+      console.error('[agendamento.html] Empresa não encontrada para o slug:', slug);
+      return 'INVALIDO';
+    }
+  }catch(e){ console.error('[agendamento.html] Erro ao resolver empresa pela URL:', e); }
+
+  try{
+    const meta = JSON.parse(localStorage.getItem('taph_meta') || 'null');
+    if(meta && meta.empresaPadraoId) return meta.empresaPadraoId;
+  }catch(e){}
+  return null; // ainda não migrado (shared.js nunca rodou nesta origem) — ver fallback abaixo
+}
+const EMPRESA_ID_ATIVA = resolverEmpresaAtivaId();
+function chaveNamespaced(entidade){
+  // Sem empresaId ainda resolvido (primeiro acesso via portal, antes de
+  // qualquer admin ter aberto o sistema nesta origem): usa uma chave de
+  // preparo que a migração do shared.js vai adotar na primeira vez que
+  // admin.html/login.html rodar, absorvendo esses dados como "legado".
+  return (EMPRESA_ID_ATIVA && EMPRESA_ID_ATIVA !== 'INVALIDO') ? `taph::${EMPRESA_ID_ATIVA}::${entidade}` : entidade;
+}
+
+function listarUnidadesDaEmpresa(){
+  if(!EMPRESA_ID_ATIVA || EMPRESA_ID_ATIVA === 'INVALIDO') return [];
+  try{ return JSON.parse(localStorage.getItem(chaveNamespaced('unidades')) || '[]'); }
+  catch(e){ return []; }
+}
+
+/* ---------------------------------------------------------------------------
+   FASE 2 — ETAPA 5: os DOIS cenários de link público.
+     Cenário 1 — "?empresa=slug" (sem unidade): se a empresa tiver mais de uma
+       unidade, mostra uma tela pra escolher antes de agendar. Se tiver só
+       uma (caso mais comum hoje), pula direto — sem seletor nenhum, igual
+       sempre funcionou.
+     Cenário 2 — "?empresa=slug&unidade=slug-da-unidade": carrega a unidade
+       direto, sem seletor.
+   Retorna: um id de unidade (Cenário resolvido), null (precisa escolher —
+   mostra o seletor) ou 'INVALIDO' (slug de unidade não existe nessa empresa).
+   --------------------------------------------------------------------------- */
+function resolverUnidadeAtivaId(){
+  if(!EMPRESA_ID_ATIVA || EMPRESA_ID_ATIVA === 'INVALIDO') return null;
+  const unidades = listarUnidadesDaEmpresa();
+  if(unidades.length === 0) return 'INVALIDO'; // empresa sem nenhuma unidade — não deveria acontecer
+
+  const params = new URLSearchParams(window.location.search);
+  const slugUnidade = params.get('unidade');
+  if(slugUnidade){
+    const encontrada = unidades.find(u => u.slug === slugUnidade);
+    return encontrada ? encontrada.id : 'INVALIDO';
+  }
+  if(unidades.length === 1) return unidades[0].id; // empresa de unidade única: nunca mostra seletor
+  return null; // mais de uma unidade e nenhuma escolhida na URL — precisa perguntar
+}
+const UNIDADE_ID_ATIVA = resolverUnidadeAtivaId();
+function unidadeAtivaObj(){
+  return listarUnidadesDaEmpresa().find(u => u.id === UNIDADE_ID_ATIVA) || null;
+}
+
 const CONFIG = {
-  STORAGE_KEY_COLABORADORES: 'colaboradores',   // chave usada em colaboradores.html
-  STORAGE_KEY_AGENDAMENTOS:  'agendamentos',    // onde salvamos os agendamentos feitos
-  WHATSAPP_LOJA: '5511963293350',               // número da loja para receber o resumo (apenas dígitos, com DDI)
+  get STORAGE_KEY_COLABORADORES(){ return chaveNamespaced('colaboradores'); },
+  get STORAGE_KEY_AGENDAMENTOS(){ return chaveNamespaced('agendamentos'); },
+  // A partir da Etapa 5, estes campos vêm da UNIDADE resolvida (cadastrada
+  // no onboarding ou migrada do piloto) em vez de fixos no arquivo. O
+  // fallback (||) só entra em cena se a unidade não tiver o campo definido.
+  get WHATSAPP_LOJA(){ return (unidadeAtivaObj()||{}).whatsapp || '5511963293350'; },
   DIAS_VISIVEIS: 14,                            // quantos dias mostrar no seletor de data
-  HORARIO_ABERTURA: 8,                          // 08:00
-  HORARIO_FECHAMENTO: 19,                       // até 19:00 (último slot 18:xx dependendo do intervalo)
-  INTERVALO_MINUTOS: 30,
-  FECHADO_DOMINGO: true,
-  ICONES_CATEGORIA: {
-    'CABELO': '✂️',
-    'MANICURE & PEDICURE': '💅',
-    'ESTÉTICA FACIAL': '🌸',
-    'ESTÉTICA CORPORAL': '🧖',
-    'RELAXAMENTO & BEM-ESTAR': '🧘',
-    'BARBEARIA': '🪒'
+  get HORARIO_ABERTURA(){ return ((unidadeAtivaObj()||{}).horarioFuncionamento||{}).abertura ?? 8; },
+  get HORARIO_FECHAMENTO(){ return ((unidadeAtivaObj()||{}).horarioFuncionamento||{}).fechamento ?? 19; },
+  get INTERVALO_MINUTOS(){ return ((unidadeAtivaObj()||{}).horarioFuncionamento||{}).intervaloMinutos ?? 30; },
+  get FECHADO_DOMINGO(){ return ((unidadeAtivaObj()||{}).horarioFuncionamento||{}).fechadoDomingo ?? true; },
+  get ICONES_CATEGORIA(){
+    const dinamico = (unidadeAtivaObj()||{}).categoriasServico;
+    return (dinamico && Object.keys(dinamico).length) ? dinamico : {
+      'CABELO': '✂️', 'MANICURE & PEDICURE': '💅', 'ESTÉTICA FACIAL': '🌸',
+      'ESTÉTICA CORPORAL': '🧖', 'RELAXAMENTO & BEM-ESTAR': '🧘', 'BARBEARIA': '🪒'
+    };
   }
 };
 
@@ -690,7 +854,12 @@ function carregarColaboradores(){
 
   try{
     const parsed = JSON.parse(raw);
-    state.colaboradores = Array.isArray(parsed) ? parsed : [];
+    const todos = Array.isArray(parsed) ? parsed : [];
+    // Etapa 5: só os colaboradores da UNIDADE resolvida — uma empresa com
+    // duas filiais não deve misturar equipe de uma unidade na outra.
+    state.colaboradores = (UNIDADE_ID_ATIVA && UNIDADE_ID_ATIVA !== 'INVALIDO')
+      ? todos.filter(c => c.unidadeId === UNIDADE_ID_ATIVA)
+      : todos;
   }catch(e){
     console.error('Erro ao interpretar dados de colaboradores no localStorage:', e);
     state.colaboradores = [];
@@ -827,7 +996,7 @@ function renderServicos(){
               ? formatarPreco(s.precoMin)
               : `${formatarPreco(s.precoMin)} – ${formatarPreco(s.precoMax)}`;
             return `
-              <button type="button" class="svc-card ${selecionado ? 'selected':''}" data-id="${s.id}" onclick="toggleServico('${s.id}')">
+              <button type="button" class="svc-card ${selecionado ? 'selected':''}" data-id="${s.id}" aria-pressed="${selecionado}" onclick="toggleServico('${s.id}')">
                 <div class="top">
                   <span class="svc-name">${s.nome}</span>
                   <span class="svc-check">${selecionado ? '✓' : ''}</span>
@@ -896,7 +1065,7 @@ function renderProfissionais(){
     const resumoSpecs = specs.slice(0,3).map(s => s.servico).join(', ') + (specs.length > 3 ? '…' : '');
     const selecionado = !state.qualquerProfissional && state.profissionalId === colab.id;
     return `
-      <button type="button" class="pro-card ${selecionado ? 'selected':''}" onclick="selecionarProfissional('${colab.id}')">
+      <button type="button" class="pro-card ${selecionado ? 'selected':''}" aria-pressed="${selecionado}" onclick="selecionarProfissional('${colab.id}')">
         <div class="pro-avatar">${iniciais(colab.nome)}</div>
         <div class="pro-name">${colab.nome || 'Sem nome'}</div>
         <div class="pro-specs">${resumoSpecs || 'Especialidades não informadas'}</div>
@@ -904,7 +1073,7 @@ function renderProfissionais(){
   }).join('');
 
   const anyCard = `
-    <button type="button" class="pro-any ${state.qualquerProfissional ? 'selected':''}" onclick="selecionarQualquerProfissional()">
+    <button type="button" class="pro-any ${state.qualquerProfissional ? 'selected':''}" aria-pressed="${state.qualquerProfissional}" onclick="selecionarQualquerProfissional()">
       <span class="ic">⭐</span>
       <div class="pro-name">Qualquer profissional</div>
       <div class="pro-specs">Primeiro horário disponível</div>
@@ -972,6 +1141,7 @@ function renderDatas(){
     html += `
       <button type="button"
         class="date-pill ${selecionado ? 'selected':''}"
+        aria-pressed="${selecionado}"
         ${fechado ? 'disabled style="opacity:.35;cursor:not-allowed;"' : ''}
         onclick="${fechado ? '' : `selecionarData('${iso}')`}">
         <div class="dow">${DIAS_SEMANA[d.getDay()]}</div>
@@ -1062,6 +1232,7 @@ function renderHorarios(){
     return `
       <button type="button"
         class="time-slot ${selecionado ? 'selected':''} ${ocupado ? 'unavailable':''}"
+        aria-pressed="${selecionado}"
         ${ocupado ? 'disabled' : ''}
         onclick="${ocupado ? '' : `selecionarHora('${hora}')`}">
         ${hora}
@@ -1083,7 +1254,7 @@ function renderPagamento(){
   grid.innerHTML = FORMAS_PAGAMENTO.map(p => {
     const selecionado = state.pagamento === p.id;
     return `
-      <button type="button" class="pay-card ${selecionado ? 'selected':''}" onclick="selecionarPagamento('${p.id}')">
+      <button type="button" class="pay-card ${selecionado ? 'selected':''}" aria-pressed="${selecionado}" onclick="selecionarPagamento('${p.id}')">
         <span class="ic">${p.ic}</span>
         <span class="label">${p.label}</span>
       </button>`;
@@ -1140,6 +1311,8 @@ function tudoPreenchido(){
          whatsappValido(state.clienteWpp);
 }
 
+const CARDS_POR_ETAPA = ['cardServicos', 'cardProfissional', 'cardData', 'cardPagamento', 'cardCliente'];
+
 function atualizarStepsMini(){
   const passos = [
     state.servicosSelecionados.length > 0,
@@ -1152,6 +1325,12 @@ function atualizarStepsMini(){
     dot.classList.remove('active','done');
     if(passos[i]) dot.classList.add('done');
     else if(passos.slice(0,i).every(Boolean)) dot.classList.add('active');
+  });
+  // Reflete o mesmo progresso no marcador de cada seção da página (apenas
+  // apresentação — não interfere em tudoPreenchido() nem em nenhuma regra).
+  CARDS_POR_ETAPA.forEach((cardId, i) => {
+    const bullet = document.querySelector(`#${cardId} .bullet`);
+    if(bullet) bullet.classList.toggle('done', passos[i]);
   });
 }
 
@@ -1169,12 +1348,20 @@ function atualizarResumo(){
       </div>`).join('');
   }
 
-  // Linhas
-  document.getElementById('sumPro').textContent   = nomeProfissionalSelecionado() || '—';
-  document.getElementById('sumData').textContent  = formatarDataExibicao(state.dataSelecionada) || '—';
-  document.getElementById('sumHora').textContent  = state.horaSelecionada || '—';
-  document.getElementById('sumPagamento').textContent = nomePagamentoSelecionado() || '—';
-  document.getElementById('sumCliente').textContent = state.clienteNome.trim() || '—';
+  // Linhas — cada valor recebe a classe "pendente" quando ainda não há
+  // seleção (só para leitura visual; não afeta tudoPreenchido()/validação).
+  const linhasResumo = [
+    ['sumPro', nomeProfissionalSelecionado()],
+    ['sumData', formatarDataExibicao(state.dataSelecionada)],
+    ['sumHora', state.horaSelecionada],
+    ['sumPagamento', nomePagamentoSelecionado()],
+    ['sumCliente', state.clienteNome.trim()],
+  ];
+  linhasResumo.forEach(([id, valor]) => {
+    const el = document.getElementById(id);
+    el.textContent = valor || '—';
+    el.classList.toggle('pendente', !valor);
+  });
   document.getElementById('sumTotal').textContent = formatarPreco(calcularTotal());
 
   // Botões
@@ -1212,6 +1399,8 @@ function salvarAgendamento(){
   const novo = {
     id: 'ag_' + Date.now(),
     criadoEm: new Date().toISOString(),
+    empresaId: EMPRESA_ID_ATIVA,
+    unidadeId: UNIDADE_ID_ATIVA,
     clienteNome: state.clienteNome.trim(),
     clienteWpp: state.clienteWpp.trim(),
     servicos: getServicosSelecionadosObjs().map(s => ({ nome: s.nome, categoria: s.categoria, valor: s.precoMax })),
@@ -1370,7 +1559,44 @@ document.getElementById('inputClienteWpp').addEventListener('input', (e) => {
 /* -----------------------------------------------------------------------
    14. INICIALIZAÇÃO
    ----------------------------------------------------------------------- */
+function telaMensagem({ icone, titulo, texto }){
+  document.body.innerHTML = `
+    <header class="topbar">
+      <div class="brand">
+        <span class="name"><em>TAPPH</em></span>
+        <span class="tag">Agendamento Online</span>
+      </div>
+    </header>
+    <div class="wrap" style="max-width:480px;padding-top:64px">
+      <div class="card" style="text-align:center">
+        <div style="font-size:2.2rem;margin-bottom:14px;color:var(--rose)">${icone}</div>
+        <h1 class="serif" style="font-size:1.25rem;margin:0 0 8px;color:var(--ink)">${titulo}</h1>
+        <p style="color:var(--ink-soft);font-size:.92rem;line-height:1.6;margin:0">${texto}</p>
+      </div>
+    </div>`;
+}
+
 function init(){
+  if(EMPRESA_ID_ATIVA === 'INVALIDO'){
+    telaMensagem({
+      icone: '🔗',
+      titulo: 'Link de agendamento inválido',
+      texto: 'Não encontramos nenhum salão com esse link. Confira o endereço com o estabelecimento, ou peça um link atualizado.',
+    });
+    return;
+  }
+  if(UNIDADE_ID_ATIVA === 'INVALIDO'){
+    telaMensagem({
+      icone: '📍',
+      titulo: 'Unidade não encontrada',
+      texto: 'Esse link aponta para uma unidade que não existe (ou não existe mais) nesse salão. Confira o endereço ou peça um link atualizado.',
+    });
+    return;
+  }
+  if(UNIDADE_ID_ATIVA === null){
+    renderSeletorDeUnidade();
+    return;
+  }
   carregarColaboradores();
   montarCatalogoServicos();
 
@@ -1380,6 +1606,57 @@ function init(){
   renderHorarios();
   renderPagamento();
   atualizarResumo();
+}
+
+/*
+  Cenário 1 (Etapa 5): link só de empresa ("?empresa=slug"), mais de uma
+  unidade cadastrada. Mostra as unidades pra escolher antes de qualquer
+  outra coisa — ao clicar, recarrega a mesma URL acrescentando
+  "&unidade=slug-escolhido", que já resolve direto na próxima carga.
+*/
+function escaparTexto(s){
+  return String(s||'').replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+}
+
+function renderSeletorDeUnidade(){
+  const unidades = listarUnidadesDaEmpresa();
+  const params = new URLSearchParams(window.location.search);
+
+  const linhas = unidades.map(u => {
+    const p = new URLSearchParams(params);
+    p.set('unidade', u.slug);
+    const metaPartes = [];
+    if(u.endereco) metaPartes.push(`<span>📍 ${escaparTexto(u.endereco)}</span>`);
+    if(u.whatsapp) metaPartes.push(`<span>${escaparTexto(u.whatsapp)}</span>`);
+    const meta = metaPartes.length ? metaPartes.join('<span>·</span>') : 'Endereço não informado';
+    return `
+      <button class="unidade-row" onclick="window.location.search='${p.toString()}'">
+        <span class="faixa"></span>
+        <span class="ico">🏠</span>
+        <span class="info">
+          <span class="nome">${escaparTexto(u.nome||'Unidade')}</span>
+          <span class="meta">${meta}</span>
+        </span>
+        <span class="seta">→</span>
+      </button>`;
+  }).join('');
+
+  document.body.innerHTML = `
+    <header class="topbar">
+      <div class="brand">
+        <span class="name"><em>TAPPH</em></span>
+        <span class="tag">Agendamento Online</span>
+      </div>
+    </header>
+    <div class="wrap" style="max-width:560px">
+      <div class="page-head" style="text-align:center">
+        <h1 class="serif">Escolha a unidade</h1>
+        <p>Onde você quer agendar?</p>
+      </div>
+      <div class="card" style="padding:8px 22px">
+        <div class="unidade-lista">${linhas}</div>
+      </div>
+    </div>`;
 }
 
 // ── CONFIGURAÇÕES / TEMA ────────────────────────────────────────────────────

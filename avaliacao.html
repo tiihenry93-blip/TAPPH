@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliar Atendimento · TAPPH</title>
+<script>
+  (function(){
+    try{
+      if(localStorage.getItem('tapph_theme') === 'dark'){
+        document.documentElement.setAttribute('data-theme','dark');
+      }
+    }catch(e){}
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:            #FBF4ED;
+    --surface:       #FFFFFF;
+    --surface-soft:  #FBEEE8;
+    --ink:           #2B2320;
+    --ink-soft:      #6E6259;
+    --line:          #ECDFD3;
+    --rose:          #C98276;
+    --rose-dark:     #B06B5F;
+    --rose-deep:     #3A2620;
+    --gold:          #C9A24B;
+    --success:       #4F7A5C;
+    --success-bg:    #EAF3EC;
+    --danger:        #B5544A;
+    --shadow:        0 2px 4px rgba(58,38,32,.04), 0 8px 24px rgba(58,38,32,.06);
+    --radius-lg:      18px;
+    --radius-md:      12px;
+    --radius-sm:      8px;
+  }
+  [data-theme="dark"]{
+    --bg:#1C1714; --surface:#26201C; --surface-soft:#3A2B27;
+    --ink:#F2E9E5; --ink-soft:#B3A29B; --line:#40352E;
+    --success-bg:#1C2E22;
+    --rose-dark:#D99A8E; --danger:#E08579; --success:#7FC49A;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  h1,h2,.serif{ font-family:'Fraunces',serif; }
+  button{ font-family:inherit; cursor:pointer; }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);
+    max-width:460px; width:100%;
+    padding:32px 28px;
+  }
+  .brand{ text-align:center; margin-bottom:22px; }
+  .brand .name{ font-family:'Fraunces',serif; font-size:22px; font-weight:600; color:var(--rose-deep); }
+  [data-theme="dark"] .brand .name{ color:#F2E9E5; }
+  .brand .name em{ font-style:normal; color:var(--rose); }
+  .brand .tag{ font-size:11px; letter-spacing:1.4px; color:var(--ink-soft); text-transform:uppercase; margin-top:4px; }
+
+  .resumo{
+    background:var(--surface-soft); border-radius:var(--radius-md);
+    padding:14px 16px; margin-bottom:22px; font-size:.88rem; color:var(--ink-soft);
+  }
+  .resumo strong{ color:var(--ink); }
+
+  .label{ font-size:.82rem; font-weight:600; color:var(--ink-soft); margin-bottom:8px; display:block; }
+
+  .estrelas{ display:flex; gap:8px; justify-content:center; margin-bottom:22px; }
+  .estrela{
+    font-size:2.1rem; line-height:1; background:none; border:none; padding:2px;
+    color:var(--line); transition:.12s; user-select:none;
+  }
+  .estrela.on{ color:var(--gold); }
+  .estrela:hover{ transform:scale(1.08); }
+
+  textarea{
+    width:100%; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:12px 14px; font-family:inherit; font-size:.9rem; color:var(--ink);
+    background:var(--bg); resize:vertical; min-height:90px; margin-bottom:6px;
+  }
+  .charcount{ font-size:.74rem; color:var(--ink-soft); text-align:right; margin-bottom:18px; }
+
+  .btn-primary{
+    width:100%; background:var(--rose); color:#fff; border:none;
+    padding:14px; border-radius:var(--radius-md); font-weight:600; font-size:.95rem;
+    transition:.15s;
+  }
+  .btn-primary:hover:not(:disabled){ background:var(--rose-dark); }
+  .btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .btn-whats{
+    width:100%; background:#25D366; color:#fff; border:none;
+    padding:14px; border-radius:var(--radius-md); font-weight:600; font-size:.95rem;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    text-decoration:none; margin-top:12px;
+  }
+  .btn-whats:hover{ opacity:.92; }
+
+  .msg-erro{
+    background:#FBEAE8; color:var(--danger); border:1px solid #F0CFC9;
+    border-radius:var(--radius-md); padding:12px 14px; font-size:.85rem; margin-bottom:18px;
+  }
+  [data-theme="dark"] .msg-erro{ background:#3A2018; border-color:#5A2E24; }
+
+  .estado-final{ text-align:center; padding:20px 0; }
+  .estado-final .emoji{ font-size:2.6rem; margin-bottom:10px; }
+  .estado-final h2{ font-size:1.2rem; margin:0 0 8px; }
+  .estado-final p{ font-size:.88rem; color:var(--ink-soft); line-height:1.5; }
+
+  .protocolo-fallback{
+    margin-top:16px; padding:12px; background:var(--bg); border:1px dashed var(--line);
+    border-radius:var(--radius-md); font-size:.72rem; word-break:break-all; color:var(--ink-soft);
+    max-height:90px; overflow:auto;
+  }
+  .link-copiar{ font-size:.8rem; color:var(--rose-dark); text-align:center; display:block; margin-top:10px; background:none; border:none; }
+
+  .footer-note{ text-align:center; font-size:.72rem; color:var(--ink-soft); margin-top:20px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="brand">
+    <div class="name">TAPP<em>H</em></div>
+    <div class="tag">Avalie seu atendimento</div>
+  </div>
+  <div id="conteudo"></div>
+</div>
+
+<script>
+/* ============================================================================
+   avaliacao.html — Portal público de avaliação (Fase 4, Tier 0)
+   ----------------------------------------------------------------------------
+   AUTOCONTIDO por design — assim como agendamento.html, este arquivo NÃO
+   carrega shared.js. Isso é deliberado: mantém o mesmo limite arquitetural já
+   estabelecido no projeto entre "páginas públicas, sem sessão" e "app
+   autenticado" (ver comentário equivalente em agendamento.html).
+
+   ⚠️ TIER 0 — SOLUÇÃO TEMPORÁRIA DE VALIDAÇÃO DO MVP
+   ----------------------------------------------------------------------------
+   Este dispositivo (o do CLIENTE) NUNCA tem acesso ao localStorage do salão —
+   são origens/dispositivos diferentes, e localStorage não sincroniza entre
+   eles. Por isso esta tela NÃO tenta gravar a avaliação em nenhum
+   "banco de dados do salão" — seria fisicamente impossível a partir daqui.
+
+   Em vez disso, esta tela:
+     1) Lê os dados do atendimento (serviço, profissional, data) diretamente
+        da URL — foram embutidos ali por quem gerou o convite (colab.html),
+        que SIM tem acesso aos dados reais do salão. Esta tela não confia
+        nem tenta validar esses dados contra nenhuma fonte local — são só
+        para exibição.
+     2) Codifica a nota + comentário do cliente num "protocolo" de texto
+        (ver codificarProtocolo, espelha shared.js:codificarProtocoloAvaliacao)
+        e devolve isso ao salão via um link wa.me pré-preenchido.
+     3) A validação de verdade (agendamento existe, está concluído, ainda não
+        foi avaliado, etc.) só acontece do OUTRO lado, quando o salão importa
+        o protocolo em admin.html — porque só lá existe acesso aos dados reais.
+
+   Isto não é sincronização real — é reconciliação manual mediada pelo
+   cliente. Documentado assim deliberadamente (não é um "quase-backend"
+   disfarçado). Uma futura migração para backend real substituiria este
+   protocolo por uma chamada de API direta, sem exigir mudança na experiência
+   do cliente (o formulário em si já ficaria pronto).
+   ============================================================================ */
+
+function escapeHTML(str){
+  if(str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const MAX_COMENTARIO = 500;
+
+/* Espelha (intencionalmente duplicado — ver nota no topo) o par
+   codificar/decodificar de shared.js, para que o protocolo gerado aqui seja
+   sempre compatível com o que admin.html sabe ler. */
+function codificarProtocolo(payload){
+  const json = JSON.stringify({ v:1, ...payload });
+  const b64 = btoa(encodeURIComponent(json).replace(/%([0-9A-F]{2})/g, (_,p1)=>String.fromCharCode('0x'+p1)));
+  return 'TAPPH-AVAL:' + b64;
+}
+
+const params = new URLSearchParams(window.location.search);
+const dados = {
+  ag:        params.get('ag'),
+  colab:     params.get('colab'),
+  servico:   params.get('servico')   || '',
+  nomeColab: params.get('nomeColab') || '',
+  data:      params.get('data')      || '',
+  cliente:   params.get('cliente')   || '',
+  wpp:       (params.get('wpp')      || '').replace(/\D/g,''),
+};
+
+const conteudo = document.getElementById('conteudo');
+
+/* Sem os dados mínimos (ag + colab + wpp do salão), não há como montar nem
+   o formulário nem o protocolo de retorno — link incompleto/corrompido. */
+if(!dados.ag || !dados.colab || !dados.wpp){
+  conteudo.innerHTML = `
+    <div class="msg-erro">
+      Este link de avaliação está incompleto ou inválido. Peça um novo link ao salão.
+    </div>`;
+} else {
+  renderFormulario();
+}
+
+let notaEscolhida = 0;
+
+function renderFormulario(){
+  conteudo.innerHTML = `
+    <div class="resumo">
+      <strong>${escapeHTML(dados.servico || 'Atendimento')}</strong>
+      ${dados.nomeColab ? ` com <strong>${escapeHTML(dados.nomeColab)}</strong>` : ''}
+      ${dados.data ? `<br>${escapeHTML(dados.data)}` : ''}
+    </div>
+
+    <span class="label">Como foi seu atendimento?</span>
+    <div class="estrelas" id="estrelas">
+      ${[1,2,3,4,5].map(n => `<button type="button" class="estrela" data-n="${n}" onclick="escolherNota(${n})">★</button>`).join('')}
+    </div>
+
+    <span class="label">Comentário (opcional)</span>
+    <textarea id="comentario" maxlength="${MAX_COMENTARIO}" placeholder="Conte como foi sua experiência..." oninput="atualizarContador()"></textarea>
+    <div class="charcount" id="charcount">0 / ${MAX_COMENTARIO}</div>
+
+    <button class="btn-primary" id="btnEnviar" disabled onclick="enviarAvaliacao()">Enviar avaliação</button>
+
+    <div class="footer-note">Sua avaliação é enviada para o salão via WhatsApp — não guardamos nada aqui.</div>
+  `;
+}
+
+function escolherNota(n){
+  notaEscolhida = n;
+  document.querySelectorAll('#estrelas .estrela').forEach(btn=>{
+    btn.classList.toggle('on', Number(btn.dataset.n) <= n);
+  });
+  document.getElementById('btnEnviar').disabled = false;
+}
+
+function atualizarContador(){
+  const texto = document.getElementById('comentario').value;
+  document.getElementById('charcount').textContent = `${texto.length} / ${MAX_COMENTARIO}`;
+}
+
+function enviarAvaliacao(){
+  if(notaEscolhida < 1 || notaEscolhida > 5) return;
+  const comentario = document.getElementById('comentario').value.trim().slice(0, MAX_COMENTARIO);
+
+  const payload = {
+    ag: Number(dados.ag),
+    colab: Number(dados.colab),
+    servico: dados.servico,
+    cliente: dados.cliente,
+    nota: notaEscolhida,
+    comentario,
+  };
+  const protocolo = codificarProtocolo(payload);
+  const textoMsg = `Avaliação TAPPH ⭐ (${notaEscolhida}/5)\n${protocolo}`;
+  const linkWhats = `https://wa.me/55${dados.wpp}?text=${encodeURIComponent(textoMsg)}`;
+
+  conteudo.innerHTML = `
+    <div class="estado-final">
+      <div class="emoji">🙏</div>
+      <h2>Quase lá!</h2>
+      <p>Toque no botão abaixo para enviar sua avaliação ao salão pelo WhatsApp — é o último passo.</p>
+      <a class="btn-whats" href="${linkWhats}" target="_blank" rel="noopener">📩 Enviar avaliação via WhatsApp</a>
+      <button class="link-copiar" onclick="copiarProtocolo(this)">ou copiar o código da avaliação manualmente</button>
+      <div class="protocolo-fallback" id="protocoloTexto" style="display:none">${escapeHTML(protocolo)}</div>
+    </div>
+  `;
+  window._protocoloGerado = protocolo;
+}
+
+function copiarProtocolo(btn){
+  const box = document.getElementById('protocoloTexto');
+  box.style.display = 'block';
+  try{
+    navigator.clipboard.writeText(window._protocoloGerado);
+    btn.textContent = 'Copiado ✓';
+  }catch(e){
+    btn.textContent = 'Selecione o texto acima e copie manualmente';
+  }
+}
+</script>
+</body>
+</html>
